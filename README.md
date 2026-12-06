@@ -23,7 +23,14 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Click-based emotional responses
 - Dynamic speech bubbles
 - Real-time pet statistics
-
+- Autonomous interactions between desktop pets
+- Target-based movement and proximity detection
+- Weighted random interaction selection
+- Hugging, kissing, chasing, and reconciliation events
+- Sleep companionship behavior
+- Shared relationship and affection progression
+- Interruptible interaction state machine
+- Relationship statistics and progression levels
 ## Technology Stack
 
 - Python

@@ -38,6 +38,9 @@ class BehaviorEngine:
         if self.pet.physics.dragging:
             return
 
+        if self.state == "couple":
+            return
+
         if self.state == "sleep":
             if self.stats.energy >= 90:
                 self.finish_action()
@@ -64,24 +67,42 @@ class BehaviorEngine:
 
             if self.stats.hunger < 30:
                 self.pet.say("肚子饿扁啦！")
+
             elif self.stats.mood < 30:
                 self.pet.say("可以陪陪我吗？")
+
             elif random.random() < 0.4:
                 self.random_message()
 
     def start_action(self, state, duration):
         self.state = state
-        self.state_until = time.monotonic() + duration
+
+        self.state_until = (
+            time.monotonic() + duration
+        )
 
         self.pet.physics.behavior_locked = True
+
         self.pet.play_animation(state)
+
+    def begin_interaction(self):
+        self.state = "couple"
+
+        self.state_until = 0
+
+        self.pet.physics.behavior_locked = True
+        self.pet.physics.velocity_y = 0
 
     def finish_action(self):
         self.state = "normal"
+        self.state_until = 0
 
         self.pet.physics.behavior_locked = False
+
         self.pet.physics.state = "idle"
         self.pet.physics.state_time = 2
+
+        self.pet.physics.sync_position()
 
         self.pet.play_animation("idle")
 
@@ -95,6 +116,7 @@ class BehaviorEngine:
 
     def feed(self):
         self.stats.feed()
+
         self.start_action("eat", 3)
 
         self.pet.say(
@@ -118,12 +140,16 @@ class BehaviorEngine:
 
         if len(self.click_times) >= self.stats.patience:
             self.stats.annoy()
+
             self.start_action("angry", 4)
+
             self.pet.say("不要再戳我啦！")
+
             self.click_times.clear()
             return
 
         self.stats.pet()
+
         self.start_action("happy", 2)
 
         self.pet.say(
@@ -141,14 +167,17 @@ class BehaviorEngine:
                 "今天吃什么好呢？",
                 "想吃小蛋糕！",
                 "偷偷休息一下。",
-                "一二跑哪里去了？"
+                "一二跑哪里去了？",
+                "想和一二贴贴！"
             ]
+
         else:
             messages = [
                 "布布在哪里呀？",
                 "今天也要开心哦！",
                 "想出去玩！",
-                "快来陪我玩！"
+                "快来陪我玩！",
+                "布布怎么还不来找我！"
             ]
 
         self.pet.say(random.choice(messages))
