@@ -31,11 +31,24 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Shared relationship and affection progression
 - Interruptible interaction state machine
 - Relationship statistics and progression levels
+- Windows desktop environment awareness
+- Native Windows API integration using ctypes
+- User inactivity detection
+- Automatic sleep and wake-up behavior
+- Time-based greetings and late-night reminders
+- Battery monitoring and low-power notifications
+- Activity-based break reminders
+- Fullscreen detection and automatic do-not-disturb mode
+- Cursor proximity detection
+- System tray integration and application controls
 ## Technology Stack
 
 - Python
 - PySide6
 - Git and GitHub
+- psutil
+- Windows API (Win32)
+- ctypes
 
 ## Getting Started
 
