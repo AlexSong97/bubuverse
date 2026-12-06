@@ -24,18 +24,21 @@ class PhysicsEngine:
 
         self.enabled = True
         self.dragging = False
+        self.behavior_locked = False
 
         self.x = 0.0
         self.y = 0.0
 
         self.velocity_y = 0.0
         self.direction = random.choice([-1, 1])
+
         self.speed = random.uniform(
             MIN_WALK_SPEED,
             MAX_WALK_SPEED
         )
 
         self.state = "idle"
+
         self.state_time = random.uniform(
             MIN_IDLE_TIME,
             MAX_IDLE_TIME
@@ -81,7 +84,11 @@ class PhysicsEngine:
         if not self.pet.isVisible():
             return
 
-        if not self.enabled or self.dragging:
+        if (
+            not self.enabled
+            or self.dragging
+            or self.behavior_locked
+        ):
             self.sync_position()
             return
 
@@ -123,11 +130,14 @@ class PhysicsEngine:
             if self.y >= ground:
                 self.y = ground
                 self.velocity_y = 0
+
                 self.change_state("idle")
+
                 self.state_time = random.uniform(
                     MIN_IDLE_TIME,
                     MAX_IDLE_TIME
                 )
+
             else:
                 self.change_state("fall")
 
@@ -137,6 +147,7 @@ class PhysicsEngine:
 
             if self.state == "fall":
                 self.change_state("idle")
+
                 self.state_time = random.uniform(
                     MIN_IDLE_TIME,
                     MAX_IDLE_TIME

@@ -16,6 +16,13 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Independent physics engine for each pet
 - Drag-aware movement control
 - Pause and resume movement controls
+- Individual personality configurations
+- Dynamic hunger, mood, energy, and affection attributes
+- Autonomous behavior decision system
+- Interactive feeding and sleeping mechanics
+- Click-based emotional responses
+- Dynamic speech bubbles
+- Real-time pet statistics
 
 ## Technology Stack
 
