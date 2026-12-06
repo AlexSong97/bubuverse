@@ -51,6 +51,16 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Atomic file replacement for safer data persistence
 - Automatic saving and persistent care statistics
 - Input validation and inventory consistency checks
+- Furniture shop with shared virtual currency
+- Custom desktop furniture rendering using QPainter
+- Draggable furniture with persistent placement
+- Shared bed and sleeping interactions
+- Strawberry planting, watering, and harvesting
+- Offline plant growth based on real-world timestamps
+- Collectible achievements and permanent unlocks
+- Tab-based home management interface
+- Shared inventory and economy integration
+- Fullscreen-aware furniture visibility
 ## Technology Stack
 
 - Python

@@ -1,14 +1,17 @@
 import sys
 
 from PySide6.QtWidgets import QApplication
-from src.manager import PetManager
+
+from src.home_manager import HomePetManager
 
 
 def main():
     app = QApplication(sys.argv)
+
     app.setApplicationName("Bubuverse")
 
-    manager = PetManager()
+    manager = HomePetManager()
+
     manager.start()
 
     sys.exit(app.exec())
