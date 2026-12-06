@@ -61,6 +61,17 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Tab-based home management interface
 - Shared inventory and economy integration
 - Fullscreen-aware furniture visibility
+- Integrated mini-game arcade with four playable games
+- Strawberry catching game with collision detection
+- Memory matching game with randomized card layouts
+- Reaction-based whack game with dynamic difficulty
+- Keyboard-based rhythm timing game
+- Reusable game lifecycle and timing architecture
+- Unique game sessions and duplicate reward prevention
+- Shared virtual currency and game reward integration
+- Persistent high scores and gameplay statistics
+- Real-time game rendering using PySide6 and QPainter
+- Mouse and keyboard input handling
 ## Technology Stack
 
 - Python

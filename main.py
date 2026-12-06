@@ -2,7 +2,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
-from src.home_manager import HomePetManager
+from src.game_manager import GamePetManager
 
 
 def main():
@@ -10,7 +10,7 @@ def main():
 
     app.setApplicationName("Bubuverse")
 
-    manager = HomePetManager()
+    manager = GamePetManager()
 
     manager.start()
 
