@@ -72,6 +72,17 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Persistent high scores and gameplay statistics
 - Real-time game rendering using PySide6 and QPainter
 - Mouse and keyboard input handling
+- Personalized relationship and anniversary tracking
+- Annual and one-time special date reminders
+- Randomized love letter delivery system
+- Persistent letter inbox with duplicate prevention
+- Private photo album and memory descriptions
+- Local voice message playback using Qt Multimedia
+- Time-based morning and evening greetings
+- Secret-code Easter eggs with one-time rewards
+- Configuration-driven personalized content
+- Private media isolation from the public repository
+- Validated local media paths
 ## Technology Stack
 
 - Python
@@ -115,3 +126,17 @@ Third-party character assets and personal content are not included in this repos
 ## Project Status
 
 Currently in active development.
+
+## Personalization
+
+Bubuverse supports personalized letters, anniversary dates,
+photos, voice messages, and hidden surprises.
+
+Copy `docs/love.example.json` to `private/love.json`
+and customize the configuration.
+
+Place personal photos in `private/photos/` and voice
+recordings in `private/voices/`.
+
+The private directory is excluded from version control
+to keep personal content separate from the public project.
