@@ -25,6 +25,8 @@ from src.config import (
 
 from src.interaction import InteractionEngine
 from src.environment import EnvironmentEngine
+from src.life import LifeEngine
+from src.care_window import CareWindow
 
 
 class PetManager:
@@ -32,6 +34,8 @@ class PetManager:
         self.pets = []
         self.interaction = None
         self.environment = None
+        self.life = None
+        self.care_window = None
 
         self.shortcuts = []
 
@@ -81,30 +85,22 @@ class PetManager:
 
             pet.show()
 
-            relationship_shortcut = QShortcut(
-                QKeySequence("Ctrl+L"),
-                pet
-            )
-
-            relationship_shortcut.activated.connect(
+            self.add_shortcut(
+                pet,
+                "Ctrl+L",
                 self.show_relationship
             )
 
-            self.shortcuts.append(
-                relationship_shortcut
-            )
-
-            environment_shortcut = QShortcut(
-                QKeySequence("Ctrl+E"),
-                pet
-            )
-
-            environment_shortcut.activated.connect(
+            self.add_shortcut(
+                pet,
+                "Ctrl+E",
                 self.show_environment
             )
 
-            self.shortcuts.append(
-                environment_shortcut
+            self.add_shortcut(
+                pet,
+                "Ctrl+P",
+                self.show_care_window
             )
 
             x -= PET_SPACING
@@ -118,7 +114,24 @@ class PetManager:
             self.interaction
         )
 
+        self.life = LifeEngine(
+            self.pets,
+            self.interaction
+        )
+
         self.create_tray()
+
+    def add_shortcut(self, pet, key, callback):
+        shortcut = QShortcut(
+            QKeySequence(key),
+            pet
+        )
+
+        shortcut.activated.connect(
+            callback
+        )
+
+        self.shortcuts.append(shortcut)
 
     def create_icon(self):
         pixmap = QPixmap(64, 64)
@@ -188,6 +201,11 @@ class PetManager:
         self.tray_menu.addSeparator()
 
         self.tray_menu.addAction(
+            "Pet Care",
+            self.show_care_window
+        )
+
+        self.tray_menu.addAction(
             "Relationship",
             self.show_relationship
         )
@@ -236,7 +254,29 @@ class PetManager:
             self.tray_menu
         )
 
+        self.tray.activated.connect(
+            self.on_tray_activated
+        )
+
         self.tray.show()
+
+    def on_tray_activated(self, reason):
+        if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+            self.show_care_window()
+
+    def show_care_window(self):
+        if self.life is None:
+            return
+
+        if self.care_window is None:
+            self.care_window = CareWindow(
+                self.life
+            )
+
+        self.care_window.refresh()
+        self.care_window.showNormal()
+        self.care_window.raise_()
+        self.care_window.activateWindow()
 
     def toggle_environment(self):
         self.environment.toggle()
@@ -349,6 +389,17 @@ class PetManager:
 
         if self.interaction is not None:
             self.interaction.stop()
+
+        if self.life is not None:
+            if not self.life.stop():
+                QMessageBox.warning(
+                    None,
+                    "Bubuverse",
+                    "Unable to save pet care data."
+                )
+
+        if self.care_window is not None:
+            self.care_window.close()
 
         if self.tray is not None:
             self.tray.hide()

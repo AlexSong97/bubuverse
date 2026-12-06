@@ -41,6 +41,16 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Fullscreen detection and automatic do-not-disturb mode
 - Cursor proximity detection
 - System tray integration and application controls
+- Virtual currency and daily check-in rewards
+- Food shop with inventory management
+- Individual food preferences and attribute bonuses
+- Single-pet and shared feeding interactions
+- Dynamic cleanliness and bathing mechanics
+- Interactive pet care dashboard
+- Local JSON-based save system
+- Atomic file replacement for safer data persistence
+- Automatic saving and persistent care statistics
+- Input validation and inventory consistency checks
 ## Technology Stack
 
 - Python
