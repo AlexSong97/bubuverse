@@ -10,6 +10,12 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - GIF animation support
 - Built-in placeholder character
 - Right-click exit menu
+- Autonomous movement with randomized walking and idle states
+- Time-based gravity and falling simulation
+- Desktop boundary detection and automatic direction changes
+- Independent physics engine for each pet
+- Drag-aware movement control
+- Pause and resume movement controls
 
 ## Technology Stack
 

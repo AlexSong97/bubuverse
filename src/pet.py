@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QWidget, QLabel, QMenu
 
 from src.config import DEFAULT_SIZE, PET_SIZES, PET_COLORS
 from src.animation import AnimationEngine
+from src.physics import PhysicsEngine
 
 
 class DesktopPet(QWidget):
@@ -13,7 +14,7 @@ class DesktopPet(QWidget):
         super().__init__()
 
         self.character = character
-        self.size = DEFAULT_SIZE
+        self.pet_size = DEFAULT_SIZE
         self.drag_position = None
         self.colors = PET_COLORS[character]
 
@@ -29,11 +30,20 @@ class DesktopPet(QWidget):
             Qt.WidgetAttribute.WA_TranslucentBackground
         )
 
-        self.setFixedSize(self.size, self.size)
+        self.setFixedSize(
+            self.pet_size,
+            self.pet_size
+        )
 
         self.label = QLabel(self)
-        self.label.setGeometry(0, 0, self.size, self.size)
-        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.label.setGeometry(
+            0, 0, self.pet_size, self.pet_size
+        )
+
+        self.label.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
 
         self.label.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents
@@ -42,24 +52,35 @@ class DesktopPet(QWidget):
         self.animation = AnimationEngine(
             self.label,
             self.character,
-            self.size
+            self.pet_size
         )
 
         self.play_animation("idle")
 
+        self.physics = PhysicsEngine(self)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.physics.sync_position()
+
     def play_animation(self, name):
         if not self.animation.play(name):
-            self.animation.stop()
+            if name != "idle":
+                if not self.animation.play("idle"):
+                    self.animation.stop()
+            else:
+                self.animation.stop()
 
         self.update()
 
     def resize_pet(self, size):
-        self.size = size
+        self.pet_size = size
 
         self.setFixedSize(size, size)
         self.label.setGeometry(0, 0, size, size)
         self.animation.resize(size)
 
+        self.physics.sync_position()
         self.update()
 
     def paintEvent(self, event):
@@ -74,7 +95,7 @@ class DesktopPet(QWidget):
 
         painter.setPen(Qt.PenStyle.NoPen)
 
-        scale = self.size / 180
+        scale = self.pet_size / 180
         painter.scale(scale, scale)
 
         painter.setBrush(QColor(self.colors["dark"]))
@@ -111,6 +132,8 @@ class DesktopPet(QWidget):
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
+            self.physics.start_drag()
+
             self.drag_position = (
                 event.globalPosition().toPoint()
                 - self.frameGeometry().topLeft()
@@ -127,15 +150,30 @@ class DesktopPet(QWidget):
             )
 
     def mouseReleaseEvent(self, event):
-        self.drag_position = None
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.drag_position = None
+            self.physics.end_drag()
 
     def contextMenuEvent(self, event):
         menu = QMenu(self)
 
-        menu.addAction(self.character.capitalize())
-        menu.actions()[0].setEnabled(False)
+        title = menu.addAction(
+            self.character.capitalize()
+        )
+        title.setEnabled(False)
 
         menu.addSeparator()
+
+        if self.physics.enabled:
+            menu.addAction(
+                "Pause Movement",
+                self.physics.toggle
+            )
+        else:
+            menu.addAction(
+                "Resume Movement",
+                self.physics.toggle
+            )
 
         size_menu = menu.addMenu("Size")
 
