@@ -1,78 +1,148 @@
-import json
 import os
 import logging
+import sqlite3
 
 from pathlib import Path
 from copy import deepcopy
+
+from src.database import Database
+from src.repository import GameRepository
+from src.migration import Migration
+from src.backup import BackupManager
 
 
 logger = logging.getLogger(__name__)
 
 
+def get_data_directory():
+    base = Path(
+        os.environ.get("LOCALAPPDATA")
+        or Path.home() / ".local" / "share"
+    )
+
+    directory = base / "Bubuverse"
+
+    directory.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    return directory
+
+
 class Storage:
-    def __init__(self):
-        base = Path(
-            os.environ.get("LOCALAPPDATA")
-            or Path.home() / ".local" / "share"
-        )
+    def __init__(self, directory=None):
+        if directory is None:
+            self.directory = get_data_directory()
 
-        self.directory = base / "Bubuverse"
+        else:
+            self.directory = Path(directory)
 
-        self.directory.mkdir(
-            parents=True,
-            exist_ok=True
-        )
-
-        self.file = self.directory / "life.json"
-
-    def load(self, default):
-        if not self.file.exists():
-            return deepcopy(default)
-
-        try:
-            with self.file.open(
-                "r",
-                encoding="utf-8"
-            ) as file:
-                data = json.load(file)
-
-            if not isinstance(data, dict):
-                return deepcopy(default)
-
-            return data
-
-        except (OSError, ValueError):
-            logger.exception(
-                "Failed to load life data"
+            self.directory.mkdir(
+                parents=True,
+                exist_ok=True
             )
 
-            return deepcopy(default)
+        self.legacy_file = (
+            self.directory / "life.json"
+        )
 
-    def save(self, data):
-        temporary = self.file.with_suffix(".tmp")
+        self.file = (
+            self.directory / "bubuverse.db"
+        )
+
+        self.database = Database(
+            self.file
+        )
+
+        self.repository = GameRepository(
+            self.database
+        )
+
+        self.migration = Migration(
+            self.repository,
+            self.legacy_file
+        )
+
+        self.backups = BackupManager(
+            self.database,
+            self.directory / "backups"
+        )
+
+        self.runtime_provider = None
+
+        self.last_error = ""
+
+    def load(self, default):
+        self.last_error = ""
 
         try:
-            with temporary.open(
-                "w",
-                encoding="utf-8"
-            ) as file:
-                json.dump(
-                    data,
-                    file,
-                    ensure_ascii=False,
-                    indent=4
+            if not self.database.integrity_check():
+                raise RuntimeError(
+                    "Database integrity check failed"
                 )
 
-                file.flush()
-                os.fsync(file.fileno())
+            return self.migration.run(
+                default
+            )
 
-            temporary.replace(self.file)
+        except (
+            OSError,
+            ValueError,
+            RuntimeError,
+            sqlite3.Error
+        ) as error:
+            self.last_error = str(error)
+
+            logger.exception(
+                "Failed to load game data"
+            )
+
+            raise
+
+    def save(self, data):
+        self.last_error = ""
+
+        try:
+            snapshot = deepcopy(data)
+
+            if self.runtime_provider is not None:
+                snapshot["runtime"] = (
+                    self.runtime_provider()
+                )
+
+            self.repository.save(
+                snapshot
+            )
 
             return True
 
-        except OSError:
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            RuntimeError,
+            sqlite3.Error
+        ) as error:
+            self.last_error = str(error)
+
             logger.exception(
-                "Failed to save life data"
+                "Failed to save game data"
             )
 
             return False
+
+    def set_runtime_provider(self, provider):
+        self.runtime_provider = provider
+
+    def create_backup(self):
+        return self.backups.create()
+
+    def list_backups(self):
+        return self.backups.list_backups()
+
+    def restore_backup(self, filename):
+        self.backups.restore(filename)
+
+    def last_saved(self):
+        return self.repository.last_saved()

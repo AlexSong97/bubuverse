@@ -83,6 +83,19 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Configuration-driven personalized content
 - Private media isolation from the public repository
 - Validated local media paths
+- SQLite-based local game state persistence
+- Automatic migration from legacy JSON saves
+- Transactional database writes and rollback support
+- Repository-based data access architecture
+- Parameterized SQL queries
+- Database schema versioning
+- Persistent pet statistics and relationship progression
+- Offline energy recovery
+- Periodic automatic database backups
+- Backup rotation and manual restoration
+- Database integrity validation
+- Single-instance application protection
+- System tray data management tools
 ## Technology Stack
 
 - Python
@@ -91,6 +104,9 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - psutil
 - Windows API (Win32)
 - ctypes
+- SQLite
+- Python sqlite3
+- SQL
 
 ## Getting Started
 
@@ -140,3 +156,23 @@ recordings in `private/voices/`.
 
 The private directory is excluded from version control
 to keep personal content separate from the public project.
+
+## Data Persistence
+
+Bubuverse uses SQLite to persist game state locally.
+
+Existing JSON saves are automatically migrated during
+the first database initialization.
+
+The original JSON save is preserved for compatibility.
+
+The persistence layer supports transactional writes,
+database integrity checks, automatic backups, and
+manual backup restoration.
+
+On Windows, game data is stored in:
+
+%LOCALAPPDATA%\Bubuverse
+
+Personal configuration and local game data are not
+included in the public repository.
