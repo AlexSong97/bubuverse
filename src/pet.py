@@ -1,15 +1,23 @@
-from pathlib import Path
-
-from PySide6.QtCore import Qt, QPoint, QSize
-from PySide6.QtGui import QMovie, QPainter, QColor
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPainter, QColor
 from PySide6.QtWidgets import QWidget, QLabel, QMenu
+
+from src.config import DEFAULT_SIZE, PET_SIZES, PET_COLORS
+from src.animation import AnimationEngine
 
 
 class DesktopPet(QWidget):
-    def __init__(self):
+    exit_requested = Signal()
+
+    def __init__(self, character):
         super().__init__()
 
-        self.setWindowTitle("Bubuverse")
+        self.character = character
+        self.size = DEFAULT_SIZE
+        self.drag_position = None
+        self.colors = PET_COLORS[character]
+
+        self.setWindowTitle(character.capitalize())
 
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -21,63 +29,78 @@ class DesktopPet(QWidget):
             Qt.WidgetAttribute.WA_TranslucentBackground
         )
 
-        self.setFixedSize(180, 180)
-
-        self.drag_position = None
-        self.movie = None
+        self.setFixedSize(self.size, self.size)
 
         self.label = QLabel(self)
-        self.label.setGeometry(0, 0, 180, 180)
+        self.label.setGeometry(0, 0, self.size, self.size)
         self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         self.label.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents
         )
 
-        self.load_animation()
-        self.move(500, 400)
-
-    def load_animation(self):
-        path = (
-            Path(__file__).resolve().parent.parent
-            / "assets"
-            / "animations"
-            / "idle.gif"
+        self.animation = AnimationEngine(
+            self.label,
+            self.character,
+            self.size
         )
 
-        if path.exists():
-            movie = QMovie(str(path))
+        self.play_animation("idle")
 
-            if movie.isValid():
-                self.movie = movie
-                self.movie.setScaledSize(QSize(180, 180))
-                self.label.setMovie(self.movie)
-                self.movie.start()
+    def play_animation(self, name):
+        if not self.animation.play(name):
+            self.animation.stop()
+
+        self.update()
+
+    def resize_pet(self, size):
+        self.size = size
+
+        self.setFixedSize(size, size)
+        self.label.setGeometry(0, 0, size, size)
+        self.animation.resize(size)
+
+        self.update()
 
     def paintEvent(self, event):
-        if self.movie is not None:
+        if self.animation.movie is not None:
             return
 
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        painter.setRenderHint(
+            QPainter.RenderHint.Antialiasing
+        )
+
         painter.setPen(Qt.PenStyle.NoPen)
 
-        painter.setBrush(QColor("#333333"))
+        scale = self.size / 180
+        painter.scale(scale, scale)
+
+        painter.setBrush(QColor(self.colors["dark"]))
         painter.drawEllipse(28, 18, 42, 42)
         painter.drawEllipse(110, 18, 42, 42)
-
         painter.drawEllipse(42, 112, 96, 60)
 
-        painter.setBrush(QColor("#FFF8EF"))
+        painter.setBrush(QColor(self.colors["body"]))
         painter.drawEllipse(52, 112, 76, 54)
+
+        painter.setBrush(QColor(self.colors["face"]))
         painter.drawEllipse(20, 35, 140, 110)
 
         painter.setBrush(QColor("#333333"))
-        painter.drawEllipse(43, 65, 32, 38)
-        painter.drawEllipse(105, 65, 32, 38)
 
-        painter.setBrush(QColor("white"))
-        painter.drawEllipse(54, 72, 10, 10)
-        painter.drawEllipse(115, 72, 10, 10)
+        if self.character == "dudu":
+            painter.drawEllipse(43, 65, 32, 38)
+            painter.drawEllipse(105, 65, 32, 38)
+
+            painter.setBrush(QColor("white"))
+            painter.drawEllipse(54, 72, 10, 10)
+            painter.drawEllipse(115, 72, 10, 10)
+
+        else:
+            painter.drawEllipse(52, 78, 14, 18)
+            painter.drawEllipse(114, 78, 14, 18)
 
         painter.setBrush(QColor("#333333"))
         painter.drawEllipse(82, 98, 16, 10)
@@ -108,5 +131,25 @@ class DesktopPet(QWidget):
 
     def contextMenuEvent(self, event):
         menu = QMenu(self)
-        menu.addAction("Exit Bubuverse", self.close)
+
+        menu.addAction(self.character.capitalize())
+        menu.actions()[0].setEnabled(False)
+
+        menu.addSeparator()
+
+        size_menu = menu.addMenu("Size")
+
+        for name, size in PET_SIZES.items():
+            size_menu.addAction(
+                name,
+                lambda checked=False, s=size: self.resize_pet(s)
+            )
+
+        menu.addSeparator()
+
+        menu.addAction(
+            "Exit Bubuverse",
+            self.exit_requested.emit
+        )
+
         menu.exec(event.globalPos())

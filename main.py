@@ -1,15 +1,15 @@
 import sys
 
 from PySide6.QtWidgets import QApplication
-from src.pet import DesktopPet
+from src.manager import PetManager
 
 
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Bubuverse")
 
-    pet = DesktopPet()
-    pet.show()
+    manager = PetManager()
+    manager.start()
 
     sys.exit(app.exec())
 
