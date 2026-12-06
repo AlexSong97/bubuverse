@@ -1,7 +1,12 @@
 # Bubuverse
 
-Bubuverse is an interactive desktop companion application built with Python and PySide6. The project is inspired by the idea of creating a playful and personalized digital companion as a gift.
+Bubuverse is a fully offline, single-player desktop
+pet simulation game featuring autonomous characters,
+virtual pet care, mini-games, relationship progression,
+collectibles, and personalized experiences.
 
+All game data is stored locally. No account,
+internet connection, or external server is required.
 ## Current Features
 
 - Transparent and frameless desktop window
@@ -96,6 +101,19 @@ Bubuverse is an interactive desktop companion application built with Python and 
 - Database integrity validation
 - Single-instance application protection
 - System tray data management tools
+- Long-term pet progression and experience system
+- Level-based skill and travel unlocking
+- Randomly generated daily quests
+- Persistent quest progress and reward tracking
+- Seasonal and holiday events
+- Local time-based day and night tracking
+- Random pet life events
+- Automated pet diary
+- Offline-compatible travel progression
+- Weighted random souvenir rewards
+- Multiple collectible rarity tiers
+- Integrated growth management dashboard
+- Fully offline single-player gameplay
 ## Technology Stack
 
 - Python

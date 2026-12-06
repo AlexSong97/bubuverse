@@ -14,8 +14,8 @@ from src.storage import (
     get_data_directory
 )
 
-from src.persistence_manager import (
-    PersistencePetManager
+from src.growth_manager import (
+    GrowthPetManager
 )
 
 
@@ -86,7 +86,7 @@ def main():
 
             return 0
 
-        manager = PersistencePetManager()
+        manager = GrowthPetManager()
 
         manager.start()
 
