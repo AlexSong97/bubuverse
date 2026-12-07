@@ -114,6 +114,17 @@ internet connection, or external server is required.
 - Multiple collectible rarity tiers
 - Integrated growth management dashboard
 - Fully offline single-player gameplay
+- Hybrid GIF and procedural animation engine
+- Real-time character rendering with QPainter
+- Time-based breathing and blinking animations
+- Direction-aware character rendering
+- Animated walking, sleeping, eating and dragging
+- Dynamic emotional and relationship effects
+- Automatic animation asset validation
+- Cached GIF frame decoding
+- Procedural fallback for missing animation assets
+- Runtime animation asset reloading
+- Visibility-aware animation pausing
 ## Technology Stack
 
 - Python

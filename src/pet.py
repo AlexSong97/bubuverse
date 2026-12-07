@@ -1,7 +1,9 @@
 import time
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPainter, QColor
+
+from PySide6.QtGui import QPainter
+
 from PySide6.QtWidgets import (
     QWidget,
     QLabel,
@@ -9,11 +11,22 @@ from PySide6.QtWidgets import (
     QMessageBox
 )
 
-from src.config import DEFAULT_SIZE, PET_SIZES, PET_COLORS
+from src.config import (
+    DEFAULT_SIZE,
+    PET_SIZES,
+    PET_COLORS
+)
+
 from src.animation import AnimationEngine
 from src.physics import PhysicsEngine
 from src.behavior import BehaviorEngine
 from src.bubble import SpeechBubble
+
+from src.procedural_animation import (
+    ProceduralAnimation
+)
+
+from src.asset_manager import assets
 
 
 class DesktopPet(QWidget):
@@ -23,7 +36,9 @@ class DesktopPet(QWidget):
         super().__init__()
 
         self.character = character
+
         self.pet_size = DEFAULT_SIZE
+
         self.colors = PET_COLORS[character]
 
         self.drag_position = None
@@ -31,7 +46,9 @@ class DesktopPet(QWidget):
         self.press_time = 0
         self.was_dragged = False
 
-        self.setWindowTitle(character.capitalize())
+        self.setWindowTitle(
+            character.capitalize()
+        )
 
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -49,8 +66,11 @@ class DesktopPet(QWidget):
         )
 
         self.label = QLabel(self)
+
         self.label.setGeometry(
-            0, 0, self.pet_size, self.pet_size
+            0, 0,
+            self.pet_size,
+            self.pet_size
         )
 
         self.label.setAlignment(
@@ -61,21 +81,39 @@ class DesktopPet(QWidget):
             Qt.WidgetAttribute.WA_TransparentForMouseEvents
         )
 
+        self.procedural = ProceduralAnimation(
+            self.character,
+            self.colors
+        )
+
         self.animation = AnimationEngine(
             self.label,
             self.character,
             self.pet_size
         )
 
-        self.play_animation("idle")
-
         self.physics = PhysicsEngine(self)
+
         self.bubble = SpeechBubble(self)
+
         self.behavior = BehaviorEngine(self)
+
+        self.play_animation("idle")
 
     def showEvent(self, event):
         super().showEvent(event)
-        self.physics.sync_position()
+
+        if hasattr(self, "physics"):
+            self.physics.sync_position()
+
+        if hasattr(self, "animation"):
+            self.animation.resume()
+
+    def hideEvent(self, event):
+        if hasattr(self, "animation"):
+            self.animation.pause()
+
+        super().hideEvent(event)
 
     def moveEvent(self, event):
         super().moveEvent(event)
@@ -83,10 +121,29 @@ class DesktopPet(QWidget):
         if hasattr(self, "bubble"):
             self.bubble.follow_pet()
 
+        if (
+            hasattr(self, "behavior")
+            and hasattr(self, "animation")
+            and self.behavior.state == "couple"
+            and self.animation.current_animation == "walk"
+        ):
+            distance = (
+                event.pos().x()
+                - event.oldPos().x()
+            )
+
+            if distance != 0:
+                self.animation.set_direction(
+                    distance
+                )
+
     def closeEvent(self, event):
         self.behavior.timer.stop()
+
         self.physics.timer.stop()
+
         self.bubble.hide()
+
         self.animation.stop()
 
         super().closeEvent(event)
@@ -95,12 +152,7 @@ class DesktopPet(QWidget):
         self.bubble.say(message)
 
     def play_animation(self, name):
-        if not self.animation.play(name):
-            if name != "idle":
-                if not self.animation.play("idle"):
-                    self.animation.stop()
-            else:
-                self.animation.stop()
+        self.animation.play(name)
 
         self.update()
 
@@ -108,10 +160,15 @@ class DesktopPet(QWidget):
         self.pet_size = size
 
         self.setFixedSize(size, size)
-        self.label.setGeometry(0, 0, size, size)
+
+        self.label.setGeometry(
+            0, 0, size, size
+        )
 
         self.animation.resize(size)
+
         self.physics.sync_position()
+
         self.bubble.follow_pet()
 
         self.update()
@@ -130,61 +187,73 @@ class DesktopPet(QWidget):
             message
         )
 
+    def show_animation_assets(self):
+        results = assets.scan()
+
+        animations = results[self.character]
+
+        lines = []
+
+        available = 0
+
+        for name, exists in animations.items():
+            if exists:
+                status = "GIF"
+                available += 1
+
+            else:
+                status = "Procedural"
+
+            lines.append(
+                f"{name}: {status}"
+            )
+
+        message = (
+            f"Character: {self.character}\n"
+            f"GIF Assets: {available}/{len(animations)}"
+            "\n\n"
+            + "\n".join(lines)
+        )
+
+        QMessageBox.information(
+            self,
+            "Animation Assets",
+            message
+        )
+
+    def reload_animation_assets(self):
+        current = (
+            self.animation.current_animation
+            or "idle"
+        )
+
+        assets.clear()
+
+        self.animation.stop()
+
+        self.play_animation(current)
+
+        self.say("动画资源更新啦！")
+
     def paintEvent(self, event):
+        if not hasattr(self, "animation"):
+            return
+
         if self.animation.movie is not None:
             return
 
         painter = QPainter(self)
 
-        painter.setRenderHint(
-            QPainter.RenderHint.Antialiasing
+        self.procedural.draw(
+            painter,
+            self.pet_size,
+            self.animation.current_animation
+            or "idle",
+            self.animation.elapsed(),
+            self.animation.direction
         )
 
-        painter.setPen(Qt.PenStyle.NoPen)
-
-        scale = self.pet_size / 180
-        painter.scale(scale, scale)
-
-        painter.setBrush(QColor(self.colors["dark"]))
-        painter.drawEllipse(28, 18, 42, 42)
-        painter.drawEllipse(110, 18, 42, 42)
-        painter.drawEllipse(42, 112, 96, 60)
-
-        painter.setBrush(QColor(self.colors["body"]))
-        painter.drawEllipse(52, 112, 76, 54)
-
-        painter.setBrush(QColor(self.colors["face"]))
-        painter.drawEllipse(20, 35, 140, 110)
-
-        state = "normal"
-
-        if hasattr(self, "behavior"):
-            state = self.behavior.state
-
-        painter.setBrush(QColor("#333333"))
-
-        if state == "sleep":
-            painter.drawRoundedRect(48, 84, 25, 5, 2, 2)
-            painter.drawRoundedRect(107, 84, 25, 5, 2, 2)
-
-        elif self.character == "dudu":
-            painter.drawEllipse(43, 65, 32, 38)
-            painter.drawEllipse(105, 65, 32, 38)
-
-            painter.setBrush(QColor("white"))
-            painter.drawEllipse(54, 72, 10, 10)
-            painter.drawEllipse(115, 72, 10, 10)
-
-        else:
-            painter.drawEllipse(52, 78, 14, 18)
-            painter.drawEllipse(114, 78, 14, 18)
-
-        painter.setBrush(QColor("#333333"))
-        painter.drawEllipse(82, 98, 16, 10)
-
-        painter.setBrush(QColor("#F4A7B9"))
-        painter.drawEllipse(33, 105, 23, 12)
-        painter.drawEllipse(124, 105, 23, 12)
+        painter.end()
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -195,6 +264,7 @@ class DesktopPet(QWidget):
             )
 
             self.press_time = time.monotonic()
+
             self.was_dragged = False
 
             self.drag_position = (
@@ -207,7 +277,9 @@ class DesktopPet(QWidget):
             event.buttons() & Qt.MouseButton.LeftButton
             and self.drag_position is not None
         ):
-            position = event.globalPosition().toPoint()
+            position = (
+                event.globalPosition().toPoint()
+            )
 
             distance = (
                 position - self.press_position
@@ -217,7 +289,9 @@ class DesktopPet(QWidget):
                 if not self.was_dragged:
                     self.behavior.interrupt()
 
-                self.was_dragged = True
+                    self.was_dragged = True
+
+                    self.play_animation("drag")
 
             if self.was_dragged:
                 self.move(
@@ -227,14 +301,22 @@ class DesktopPet(QWidget):
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.drag_position = None
+
             self.physics.end_drag()
 
             elapsed = (
-                time.monotonic() - self.press_time
+                time.monotonic()
+                - self.press_time
             )
 
-            if not self.was_dragged and elapsed < 0.5:
+            if (
+                not self.was_dragged
+                and elapsed < 0.5
+            ):
                 self.behavior.on_click()
+
+            else:
+                self.play_animation("idle")
 
     def contextMenuEvent(self, event):
         menu = QMenu(self)
@@ -274,6 +356,7 @@ class DesktopPet(QWidget):
                 "Pause Movement",
                 self.physics.toggle
             )
+
         else:
             menu.addAction(
                 "Resume Movement",
@@ -286,8 +369,22 @@ class DesktopPet(QWidget):
             size_menu.addAction(
                 name,
                 lambda checked=False, s=size:
-                    self.resize_pet(s)
+                self.resize_pet(s)
             )
+
+        animation_menu = menu.addMenu(
+            "Animation"
+        )
+
+        animation_menu.addAction(
+            "View Animation Assets",
+            self.show_animation_assets
+        )
+
+        animation_menu.addAction(
+            "Reload Animation Assets",
+            self.reload_animation_assets
+        )
 
         menu.addSeparator()
 
