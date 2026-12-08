@@ -1,8 +1,5 @@
 from PySide6.QtCore import QUrl
-
 from PySide6.QtGui import QDesktopServices
-
-from PySide6.QtWidgets import QMessageBox
 
 from src.love_manager import LovePetManager
 from src.persistence import PersistenceEngine
@@ -58,78 +55,108 @@ class PersistencePetManager(LovePetManager):
 
     def save_now(self):
         if self.persistence.save_now():
-            QMessageBox.information(
-                None,
-                "Bubuverse",
-                "Game data saved successfully."
+            self.show_message(
+                "保存成功",
+                "游戏进度已成功保存。"
             )
 
         else:
-            QMessageBox.warning(
-                None,
-                "Bubuverse",
-                "Unable to save game data."
+            self.show_message(
+                "保存失败",
+                "无法保存游戏进度，请检查存档状态。",
+                True
             )
 
     def create_backup(self):
         try:
-            path = (
-                self.persistence.backup_now()
-            )
+            path = self.persistence.backup_now()
 
-            QMessageBox.information(
-                None,
-                "Backup Created",
-                f"Backup saved:\n{path}"
+            if not path:
+                raise RuntimeError(
+                    "无法创建存档备份。"
+                )
+
+            self.show_message(
+                "备份成功",
+                f"存档备份已创建：\n\n{path}"
             )
 
         except Exception as error:
-            QMessageBox.warning(
-                None,
-                "Backup Failed",
-                str(error)
+            self.show_message(
+                "备份失败",
+                f"无法创建存档备份。\n\n{error}",
+                True
             )
 
     def show_database_status(self):
         try:
             stats = self.persistence.snapshot()
 
-            message = (
-                f"Database:\n"
-                f"{stats['database']}\n\n"
-                f"Last Saved: "
-                f"{stats['last_saved']}\n"
-                f"Backups: "
-                f"{stats['backups']}\n"
-                f"Offline Recovery: "
-                f"{stats['offline_seconds']} seconds\n"
-                f"Last Error: "
-                f"{stats['last_error'] or 'None'}"
+            last_saved = (
+                stats["last_saved"]
+                or "尚未保存"
             )
 
-            QMessageBox.information(
-                None,
-                "Database Status",
+            last_error = (
+                stats["last_error"]
+                or "无"
+            )
+
+            offline_seconds = (
+                stats["offline_seconds"]
+            )
+
+            hours, remaining = divmod(
+                offline_seconds,
+                3600
+            )
+
+            minutes, seconds = divmod(
+                remaining,
+                60
+            )
+
+            message = (
+                f"数据库位置：\n"
+                f"{stats['database']}\n\n"
+                f"最后保存时间：\n"
+                f"{last_saved}\n\n"
+                f"存档备份数量："
+                f"{stats['backups']} 个\n"
+                f"离线恢复时间："
+                f"{hours} 小时 "
+                f"{minutes} 分钟 "
+                f"{seconds} 秒\n"
+                f"最近错误：{last_error}"
+            )
+
+            self.show_message(
+                "一二布布 · 存档状态",
                 message
             )
 
         except Exception as error:
-            QMessageBox.warning(
-                None,
-                "Database Error",
-                str(error)
+            self.show_message(
+                "存档读取失败",
+                f"无法读取存档状态。\n\n{error}",
+                True
             )
 
     def open_save_folder(self):
-        directory = (
-            self.life.storage.directory
-        )
+        directory = self.life.storage.directory
 
-        QDesktopServices.openUrl(
+        success = QDesktopServices.openUrl(
             QUrl.fromLocalFile(
                 str(directory)
             )
         )
+
+        if not success:
+            self.show_message(
+                "打开失败",
+                "无法打开存档文件夹。",
+                True
+            )
 
     def shutdown(self):
         if self.shutting_down:

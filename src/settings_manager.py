@@ -47,7 +47,7 @@ class SettingsPetManager(GrowthPetManager):
     def translate_menu(self, menu):
         labels = {
             "Bubuverse": "一二布布",
-            "Pet Care": "宠物照顾",
+            "Pet Care": "投喂",
             "My Home": "我的小家",
             "Mini Games": "休闲小游戏",
             "Our Universe": "我们的小宇宙",

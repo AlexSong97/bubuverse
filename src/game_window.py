@@ -32,14 +32,12 @@ class GameWindow(QWidget):
         super().__init__()
 
         self.engine = engine
-
         self.current_game = None
         self.session_id = None
-
         self.record_labels = {}
 
         self.setWindowTitle(
-            "Bubuverse - Arcade"
+            "一二布布 · 休闲小游戏"
         )
 
         self.resize(620, 650)
@@ -101,9 +99,7 @@ class GameWindow(QWidget):
 
         header = QHBoxLayout()
 
-        title = QLabel(
-            "Bubuverse Arcade ♡"
-        )
+        title = QLabel("休闲小游戏 ♡")
 
         title.setStyleSheet("""
             font-size: 24px;
@@ -256,7 +252,7 @@ class GameWindow(QWidget):
         """)
 
         self.score_label = QLabel("得分：0")
-        self.time_label = QLabel("时间：30")
+        self.time_label = QLabel("剩余时间：--")
 
         header.addWidget(self.game_title)
         header.addStretch()
@@ -304,7 +300,7 @@ class GameWindow(QWidget):
 
         if session_id is None:
             self.message.setText(
-                "无法创建游戏会话。"
+                "暂时无法开始游戏，请稍后重试。"
             )
             return
 
@@ -332,6 +328,8 @@ class GameWindow(QWidget):
             GAMES[game_id]["name"]
         )
 
+        self.score_label.setText("得分：0")
+
         self.message.setText(
             GAMES[game_id]["description"]
         )
@@ -349,7 +347,7 @@ class GameWindow(QWidget):
 
     def update_time(self, remaining):
         self.time_label.setText(
-            f"时间：{remaining}秒"
+            f"剩余时间：{remaining} 秒"
         )
 
     def game_finished(self, score):
@@ -360,9 +358,11 @@ class GameWindow(QWidget):
 
         self.session_id = None
 
-        success, message = self.engine.finish_session(
-            session_id,
-            score
+        success, message = (
+            self.engine.finish_session(
+                session_id,
+                score
+            )
         )
 
         if not success:
@@ -408,7 +408,8 @@ class GameWindow(QWidget):
         )
 
         self.message.setText(
-            "已返回游戏大厅，未完成的游戏不发放奖励。"
+            "已返回游戏大厅，"
+            "未完成的游戏不发放奖励。"
         )
 
         self.refresh()
@@ -419,7 +420,7 @@ class GameWindow(QWidget):
         coins = self.engine.life.data["coins"]
 
         self.coins.setText(
-            f"🪙 {coins}"
+            f"🪙 {coins} 金币"
         )
 
         total_plays = 0

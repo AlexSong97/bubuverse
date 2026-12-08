@@ -1,7 +1,6 @@
 import time
 
 from PySide6.QtCore import Qt, Signal
-
 from PySide6.QtGui import QPainter
 
 from PySide6.QtWidgets import (
@@ -21,12 +20,50 @@ from src.animation import AnimationEngine
 from src.physics import PhysicsEngine
 from src.behavior import BehaviorEngine
 from src.bubble import SpeechBubble
-
-from src.procedural_animation import (
-    ProceduralAnimation
-)
-
+from src.procedural_animation import ProceduralAnimation
 from src.asset_manager import assets
+
+
+PET_NAMES = {
+    "bubu": "布布",
+    "dudu": "一二"
+}
+
+
+STAT_NAMES = {
+    "Hunger": "饱腹度",
+    "Mood": "心情",
+    "Energy": "体力",
+    "Affection": "亲密度",
+    "Cleanliness": "清洁度"
+}
+
+
+SIZE_NAMES = {
+    "Mini": "迷你",
+    "Small": "小号",
+    "Normal": "标准",
+    "Large": "大号"
+}
+
+
+ANIMATION_NAMES = {
+    "idle": "待机",
+    "walk": "行走",
+    "sleep": "睡觉",
+    "eat": "吃饭",
+    "happy": "开心",
+    "angry": "生气",
+    "bath": "洗澡",
+    "fall": "下落",
+    "drag": "拖拽",
+    "hug": "拥抱",
+    "kiss": "亲吻",
+    "chase": "追逐",
+    "fight": "打闹",
+    "comfort": "安慰",
+    "reconcile": "和好"
+}
 
 
 class DesktopPet(QWidget):
@@ -36,9 +73,7 @@ class DesktopPet(QWidget):
         super().__init__()
 
         self.character = character
-
         self.pet_size = DEFAULT_SIZE
-
         self.colors = PET_COLORS[character]
 
         self.drag_position = None
@@ -47,7 +82,7 @@ class DesktopPet(QWidget):
         self.was_dragged = False
 
         self.setWindowTitle(
-            character.capitalize()
+            PET_NAMES[character]
         )
 
         self.setWindowFlags(
@@ -68,7 +103,8 @@ class DesktopPet(QWidget):
         self.label = QLabel(self)
 
         self.label.setGeometry(
-            0, 0,
+            0,
+            0,
             self.pet_size,
             self.pet_size
         )
@@ -93,9 +129,7 @@ class DesktopPet(QWidget):
         )
 
         self.physics = PhysicsEngine(self)
-
         self.bubble = SpeechBubble(self)
-
         self.behavior = BehaviorEngine(self)
 
         self.play_animation("idle")
@@ -139,11 +173,8 @@ class DesktopPet(QWidget):
 
     def closeEvent(self, event):
         self.behavior.timer.stop()
-
         self.physics.timer.stop()
-
         self.bubble.hide()
-
         self.animation.stop()
 
         super().closeEvent(event)
@@ -153,37 +184,70 @@ class DesktopPet(QWidget):
 
     def play_animation(self, name):
         self.animation.play(name)
-
         self.update()
 
     def resize_pet(self, size):
         self.pet_size = size
 
-        self.setFixedSize(size, size)
+        self.setFixedSize(
+            size,
+            size
+        )
 
         self.label.setGeometry(
-            0, 0, size, size
+            0,
+            0,
+            size,
+            size
         )
 
         self.animation.resize(size)
-
         self.physics.sync_position()
-
         self.bubble.follow_pet()
 
         self.update()
 
+    def show_message(self, title, message):
+        box = QMessageBox(self)
+
+        box.setWindowTitle(title)
+
+        box.setTextFormat(
+            Qt.TextFormat.PlainText
+        )
+
+        box.setText(message)
+
+        box.setIcon(
+            QMessageBox.Icon.Information
+        )
+
+        box.addButton(
+            "确定",
+            QMessageBox.ButtonRole.AcceptRole
+        )
+
+        box.exec()
+
     def show_stats(self):
         stats = self.behavior.stats.snapshot()
 
-        message = "\n".join(
-            f"{name}: {value}/100"
-            for name, value in stats.items()
-        )
+        lines = []
 
-        QMessageBox.information(
-            self,
-            self.character.capitalize(),
+        for name, value in stats.items():
+            display_name = STAT_NAMES.get(
+                name,
+                name
+            )
+
+            lines.append(
+                f"{display_name}：{value}/100"
+            )
+
+        message = "\n".join(lines)
+
+        self.show_message(
+            f"{PET_NAMES[self.character]}的状态",
             message
         )
 
@@ -193,31 +257,34 @@ class DesktopPet(QWidget):
         animations = results[self.character]
 
         lines = []
-
         available = 0
 
         for name, exists in animations.items():
+            display_name = ANIMATION_NAMES.get(
+                name,
+                name
+            )
+
             if exists:
-                status = "GIF"
+                status = "已加载动画"
                 available += 1
 
             else:
-                status = "Procedural"
+                status = "程序绘制"
 
             lines.append(
-                f"{name}: {status}"
+                f"{display_name}：{status}"
             )
 
         message = (
-            f"Character: {self.character}\n"
-            f"GIF Assets: {available}/{len(animations)}"
+            f"角色：{PET_NAMES[self.character]}\n"
+            f"可用动画：{available}/{len(animations)}"
             "\n\n"
             + "\n".join(lines)
         )
 
-        QMessageBox.information(
-            self,
-            "Animation Assets",
+        self.show_message(
+            "动画资源",
             message
         )
 
@@ -247,8 +314,7 @@ class DesktopPet(QWidget):
         self.procedural.draw(
             painter,
             self.pet_size,
-            self.animation.current_animation
-            or "idle",
+            self.animation.current_animation or "idle",
             self.animation.elapsed(),
             self.animation.direction
         )
@@ -264,7 +330,6 @@ class DesktopPet(QWidget):
             )
 
             self.press_time = time.monotonic()
-
             self.was_dragged = False
 
             self.drag_position = (
@@ -322,7 +387,7 @@ class DesktopPet(QWidget):
         menu = QMenu(self)
 
         title = menu.addAction(
-            self.character.capitalize()
+            PET_NAMES[self.character]
         )
 
         title.setEnabled(False)
@@ -330,22 +395,22 @@ class DesktopPet(QWidget):
         menu.addSeparator()
 
         menu.addAction(
-            "Feed",
+            "喂食",
             self.behavior.feed
         )
 
         menu.addAction(
-            "Sleep",
+            "睡觉",
             self.behavior.sleep
         )
 
         menu.addAction(
-            "Wake Up",
+            "叫醒",
             self.behavior.finish_action
         )
 
         menu.addAction(
-            "View Stats",
+            "查看宠物状态",
             self.show_stats
         )
 
@@ -353,43 +418,59 @@ class DesktopPet(QWidget):
 
         if self.physics.enabled:
             menu.addAction(
-                "Pause Movement",
+                "暂停移动",
                 self.physics.toggle
             )
 
         else:
             menu.addAction(
-                "Resume Movement",
+                "恢复移动",
                 self.physics.toggle
             )
 
-        size_menu = menu.addMenu("Size")
+        size_menu = menu.addMenu(
+            "宠物大小"
+        )
 
         for name, size in PET_SIZES.items():
-            size_menu.addAction(
+            display_name = SIZE_NAMES.get(
                 name,
+                name
+            )
+
+            action = size_menu.addAction(
+                f"{display_name}（{size} px）"
+            )
+
+            action.setCheckable(True)
+
+            action.setChecked(
+                self.pet_size == size
+            )
+
+            action.triggered.connect(
                 lambda checked=False, s=size:
                 self.resize_pet(s)
             )
 
         animation_menu = menu.addMenu(
-            "Animation"
+            "动画管理"
         )
 
         animation_menu.addAction(
-            "View Animation Assets",
+            "查看动画资源",
             self.show_animation_assets
         )
 
         animation_menu.addAction(
-            "Reload Animation Assets",
+            "重新加载动画",
             self.reload_animation_assets
         )
 
         menu.addSeparator()
 
         menu.addAction(
-            "Exit Bubuverse",
+            "退出游戏",
             self.exit_requested.emit
         )
 

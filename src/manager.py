@@ -87,7 +87,7 @@ class PetManager:
 
             self.add_shortcut(
                 pet,
-                "Ctrl+L",
+                "Ctrl+R",
                 self.show_relationship
             )
 
@@ -188,7 +188,7 @@ class PetManager:
             self.create_icon()
         )
 
-        self.tray.setToolTip("Bubuverse")
+        self.tray.setToolTip("一二布布")
 
         self.tray_menu = QMenu()
 
@@ -294,6 +294,34 @@ class PetManager:
                 self.environment.fullscreen_enabled
             )
 
+    def show_message(self, title, message, warning=False):
+        box = QMessageBox()
+
+        box.setWindowTitle(title)
+
+        box.setTextFormat(
+            Qt.TextFormat.PlainText
+        )
+
+        box.setText(message)
+
+        if warning:
+            box.setIcon(
+                QMessageBox.Icon.Warning
+            )
+
+        else:
+            box.setIcon(
+                QMessageBox.Icon.Information
+            )
+
+        box.addButton(
+            "确定",
+            QMessageBox.ButtonRole.AcceptRole
+        )
+
+        box.exec()
+
     def show_relationship(self):
         if self.interaction is None:
             return
@@ -304,29 +332,28 @@ class PetManager:
         count = stats["Interactions"]
 
         if affection >= 90:
-            level = "Soulmates"
+            level = "命中注定"
 
         elif affection >= 60:
-            level = "Deeply in Love"
+            level = "深深相爱"
 
         elif affection >= 30:
-            level = "Sweet Couple"
+            level = "甜蜜情侣"
 
         elif affection >= 10:
-            level = "Growing Closer"
+            level = "渐渐亲近"
 
         else:
-            level = "New Beginnings"
+            level = "初次相遇"
 
         message = (
-            f"Relationship Level: {level}\n\n"
-            f"Affection: {affection}/100\n"
-            f"Total Interactions: {count}"
+            f"当前关系：{level}\n\n"
+            f"亲密度：{affection}/100\n"
+            f"累计互动：{count} 次"
         )
 
-        QMessageBox.information(
-            None,
-            "Bubu & Dudu",
+        self.show_message(
+            "一二布布 · 亲密关系",
             message
         )
 
@@ -340,41 +367,57 @@ class PetManager:
         idle = stats["Idle Seconds"]
 
         if battery is None:
-            battery_text = "Not Available"
+            battery_text = "无法获取"
 
         else:
             percent = int(battery["percent"])
 
             if battery["plugged"]:
-                status = "Charging"
+                status = "已连接电源"
+
             else:
-                status = "On Battery"
+                status = "使用电池"
 
             battery_text = (
-                f"{percent}% ({status})"
+                f"{percent}%（{status}）"
             )
 
         if idle is None:
-            idle_text = "Not Available"
+            idle_text = "无法获取"
 
         else:
-            idle_text = f"{int(idle)} seconds"
+            idle_text = f"{int(idle)} 秒"
 
-        message = (
-            f"Environment Awareness: "
-            f"{stats['Enabled']}\n\n"
-            f"Battery: {battery_text}\n"
-            f"Idle Time: {idle_text}\n"
-            f"Active Minutes: "
-            f"{stats['Active Minutes']}\n"
-            f"Fullscreen Mode: "
-            f"{stats['Fullscreen']}\n"
-            f"Auto Sleep: {stats['Auto Sleep']}"
+        enabled = (
+            "已开启"
+            if stats["Enabled"]
+            else "已关闭"
         )
 
-        QMessageBox.information(
-            None,
-            "Environment Status",
+        fullscreen = (
+            "免打扰中"
+            if stats["Fullscreen"]
+            else "正常显示"
+        )
+
+        sleeping = (
+            "已触发"
+            if stats["Auto Sleep"]
+            else "未触发"
+        )
+
+        message = (
+            f"桌面环境感知：{enabled}\n\n"
+            f"电池状态：{battery_text}\n"
+            f"无操作时间：{idle_text}\n"
+            f"累计活跃时间："
+            f"{stats['Active Minutes']} 分钟\n"
+            f"全屏免打扰状态：{fullscreen}\n"
+            f"自动休眠状态：{sleeping}"
+        )
+
+        self.show_message(
+            "一二布布 · 桌面环境状态",
             message
         )
 
@@ -392,10 +435,10 @@ class PetManager:
 
         if self.life is not None:
             if not self.life.stop():
-                QMessageBox.warning(
-                    None,
-                    "Bubuverse",
-                    "Unable to save pet care data."
+                self.show_message(
+                    "存档失败",
+                    "无法保存游戏进度，请检查存档状态。",
+                    True
                 )
 
         if self.care_window is not None:
