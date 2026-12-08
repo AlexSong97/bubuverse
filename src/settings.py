@@ -7,6 +7,8 @@ from src.settings_config import (
     validate_settings
 )
 
+from src.startup import StartupManager
+
 
 class SettingsEngine(QObject):
     changed = Signal()
@@ -16,6 +18,9 @@ class SettingsEngine(QObject):
 
         self.manager = manager
         self.life = manager.life
+
+        self.startup = StartupManager()
+        self.last_error = ""
 
         raw = self.life.data.get("settings")
 
@@ -31,6 +36,8 @@ class SettingsEngine(QObject):
             validate_settings(raw)
         )
 
+        self.sync_startup()
+
         self.apply()
 
     @property
@@ -40,14 +47,68 @@ class SettingsEngine(QObject):
     def snapshot(self):
         return deepcopy(self.data)
 
+    def sync_startup(self):
+        try:
+            self.data["auto_start"] = (
+                self.startup.is_enabled()
+            )
+
+        except OSError as error:
+            self.last_error = str(error)
+
     def save(self, settings):
+        self.last_error = ""
+
         previous = deepcopy(self.life.data)
 
-        self.life.data["settings"] = (
-            validate_settings(settings)
+        validated = validate_settings(settings)
+
+        try:
+            old_startup = self.startup.is_enabled()
+
+        except OSError as error:
+            self.last_error = str(error)
+
+            return False
+
+        new_startup = validated["auto_start"]
+
+        startup_changed = (
+            old_startup != new_startup
         )
 
+        if startup_changed:
+            if not self.startup.set_enabled(
+                new_startup
+            ):
+                self.last_error = (
+                    self.startup.last_error
+                )
+
+                return False
+
+        self.life.data["settings"] = validated
+
         if not self.life.commit(previous):
+            self.last_error = (
+                "无法保存设置，请检查存档状态。"
+            )
+
+            if startup_changed:
+                restored = (
+                    self.startup.set_enabled(
+                        old_startup
+                    )
+                )
+
+                if not restored:
+                    self.last_error += (
+                        "\n开机启动状态恢复失败："
+                        + self.startup.last_error
+                    )
+
+                    self.sync_startup()
+
             return False
 
         self.apply()
@@ -57,7 +118,9 @@ class SettingsEngine(QObject):
         return True
 
     def reset(self):
-        return self.save(default_settings())
+        return self.save(
+            default_settings()
+        )
 
     def apply(self):
         settings = self.data
@@ -90,14 +153,21 @@ class SettingsEngine(QObject):
             config = settings["pets"][pet.character]
 
             if pet.pet_size != config["size"]:
-                pet.resize_pet(config["size"])
+                pet.resize_pet(
+                    config["size"]
+                )
 
-            flag = Qt.WindowType.WindowStaysOnTopHint
+            flag = (
+                Qt.WindowType.WindowStaysOnTopHint
+            )
 
-            current = bool(pet.windowFlags() & flag)
+            current = bool(
+                pet.windowFlags() & flag
+            )
 
             if current != settings["always_on_top"]:
                 visible = pet.isVisible()
+
                 position = pet.pos()
 
                 pet.setWindowFlag(
@@ -111,6 +181,8 @@ class SettingsEngine(QObject):
                     pet.show()
 
     def sync_runtime(self):
+        self.sync_startup()
+
         self.data["environment_enabled"] = (
             self.manager.environment.enabled
         )

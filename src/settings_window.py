@@ -39,6 +39,14 @@ ANIMATION_NAMES = {
 }
 
 
+GENERAL_KEYS = (
+    "auto_start",
+    "always_on_top",
+    "environment_enabled",
+    "fullscreen_enabled"
+)
+
+
 class SettingsWindow(QWidget):
     def __init__(self, engine):
         super().__init__()
@@ -52,8 +60,11 @@ class SettingsWindow(QWidget):
         self.controls = {}
         self.pet_controls = {}
 
-        self.setWindowTitle("一二布布 · 设置中心")
-        self.setMinimumSize(560, 500)
+        self.setWindowTitle(
+            "一二布布 · 设置中心"
+        )
+
+        self.setMinimumSize(560, 540)
 
         self.setStyleSheet("""
             QWidget {
@@ -97,6 +108,11 @@ class SettingsWindow(QWidget):
                 background-color: #DFA79D;
             }
 
+            QPushButton:disabled {
+                background-color: #E5E1DE;
+                color: #999999;
+            }
+
             QTabWidget::pane {
                 border: 1px solid #EEDBD4;
                 border-radius: 8px;
@@ -136,10 +152,15 @@ class SettingsWindow(QWidget):
 
         layout = QVBoxLayout(self)
 
-        layout.setContentsMargins(22, 20, 22, 20)
+        layout.setContentsMargins(
+            22, 20, 22, 20
+        )
+
         layout.setSpacing(14)
 
-        title = QLabel("一二布布 · 设置中心")
+        title = QLabel(
+            "一二布布 · 设置中心"
+        )
 
         title.setStyleSheet(
             "font-size: 25px; font-weight: bold;"
@@ -182,9 +203,17 @@ class SettingsWindow(QWidget):
 
         buttons = QHBoxLayout()
 
-        reset_button = QPushButton("恢复默认设置")
-        cancel_button = QPushButton("取消")
-        save_button = QPushButton("保存设置")
+        reset_button = QPushButton(
+            "恢复默认设置"
+        )
+
+        cancel_button = QPushButton(
+            "取消"
+        )
+
+        save_button = QPushButton(
+            "保存设置"
+        )
 
         save_button.setStyleSheet("""
             QPushButton {
@@ -198,9 +227,17 @@ class SettingsWindow(QWidget):
             }
         """)
 
-        reset_button.clicked.connect(self.reset)
-        cancel_button.clicked.connect(self.close)
-        save_button.clicked.connect(self.save)
+        reset_button.clicked.connect(
+            self.reset
+        )
+
+        cancel_button.clicked.connect(
+            self.close
+        )
+
+        save_button.clicked.connect(
+            self.save
+        )
 
         buttons.addWidget(reset_button)
         buttons.addStretch()
@@ -226,7 +263,10 @@ class SettingsWindow(QWidget):
 
         layout = QVBoxLayout(widget)
 
-        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setContentsMargins(
+            16, 16, 16, 16
+        )
+
         layout.setSpacing(12)
 
         return widget, layout
@@ -261,7 +301,10 @@ class SettingsWindow(QWidget):
             Qt.Orientation.Horizontal
         )
 
-        slider.setRange(minimum, maximum)
+        slider.setRange(
+            minimum,
+            maximum
+        )
 
         slider.valueChanged.connect(
             lambda number: value.setText(
@@ -281,7 +324,39 @@ class SettingsWindow(QWidget):
     def create_general_tab(self):
         widget, layout = self.create_tab()
 
+        startup_group = QGroupBox(
+            "启动设置"
+        )
+
+        startup_layout = QVBoxLayout(
+            startup_group
+        )
+
+        startup_checkbox = self.add_checkbox(
+            startup_layout,
+            "auto_start",
+            "开机自动启动一二布布"
+        )
+
+        startup_checkbox.setEnabled(
+            self.engine.startup.supported()
+        )
+
+        startup_description = QLabel(
+            "登录 Windows 后自动启动游戏，"
+            "无需手动打开，也不会弹出命令行窗口。"
+        )
+
+        startup_description.setWordWrap(True)
+
+        startup_layout.addWidget(
+            startup_description
+        )
+
+        layout.addWidget(startup_group)
+
         group = QGroupBox("桌面行为")
+
         content = QVBoxLayout(group)
 
         self.add_checkbox(
@@ -321,6 +396,7 @@ class SettingsWindow(QWidget):
 
         for character, name in PET_NAMES.items():
             group = QGroupBox(name)
+
             content = QVBoxLayout(group)
 
             slider = self.add_slider(
@@ -346,11 +422,19 @@ class SettingsWindow(QWidget):
     def create_performance_tab(self):
         widget, layout = self.create_tab()
 
-        group = QGroupBox("实时性能监控")
+        group = QGroupBox(
+            "实时性能监控"
+        )
+
         content = QVBoxLayout(group)
 
-        self.cpu_label = QLabel("CPU 占用率：--")
-        self.memory_label = QLabel("内存占用：--")
+        self.cpu_label = QLabel(
+            "CPU 占用率：--"
+        )
+
+        self.memory_label = QLabel(
+            "内存占用：--"
+        )
 
         self.cpu_label.setStyleSheet(
             "font-size: 20px; font-weight: bold;"
@@ -380,7 +464,10 @@ class SettingsWindow(QWidget):
     def create_data_tab(self):
         widget, layout = self.create_tab()
 
-        group = QGroupBox("本地存档管理")
+        group = QGroupBox(
+            "本地存档管理"
+        )
+
         content = QVBoxLayout(group)
 
         actions = (
@@ -407,11 +494,7 @@ class SettingsWindow(QWidget):
     def refresh(self):
         settings = self.engine.snapshot()
 
-        for key in (
-            "always_on_top",
-            "environment_enabled",
-            "fullscreen_enabled"
-        ):
+        for key in GENERAL_KEYS:
             self.controls[key].setChecked(
                 settings[key]
             )
@@ -424,11 +507,7 @@ class SettingsWindow(QWidget):
     def collect_settings(self):
         settings = self.engine.snapshot()
 
-        for key in (
-            "always_on_top",
-            "environment_enabled",
-            "fullscreen_enabled"
-        ):
+        for key in GENERAL_KEYS:
             settings[key] = (
                 self.controls[key].isChecked()
             )
@@ -440,17 +519,31 @@ class SettingsWindow(QWidget):
 
         return settings
 
-    def show_message(self, title, message, warning=False):
+    def show_message(
+        self,
+        title,
+        message,
+        warning=False
+    ):
         box = QMessageBox(self)
 
         box.setWindowTitle(title)
+
+        box.setTextFormat(
+            Qt.TextFormat.PlainText
+        )
+
         box.setText(message)
 
         if warning:
-            box.setIcon(QMessageBox.Icon.Warning)
+            box.setIcon(
+                QMessageBox.Icon.Warning
+            )
 
         else:
-            box.setIcon(QMessageBox.Icon.Information)
+            box.setIcon(
+                QMessageBox.Icon.Information
+            )
 
         box.addButton(
             "确定",
@@ -471,19 +564,27 @@ class SettingsWindow(QWidget):
             self.close()
 
         else:
+            message = (
+                self.engine.last_error
+                or "无法保存设置。"
+            )
+
             self.show_message(
                 "保存失败",
-                "无法保存设置，请检查存档状态。",
+                message,
                 True
             )
 
     def reset(self):
         box = QMessageBox(self)
 
-        box.setWindowTitle("恢复默认设置")
+        box.setWindowTitle(
+            "恢复默认设置"
+        )
 
         box.setText(
             "确定恢复默认设置吗？\n"
+            "开机自启动将关闭。\n"
             "金币、等级、收藏和其他游戏进度不会被删除。"
         )
 
@@ -519,72 +620,29 @@ class SettingsWindow(QWidget):
         else:
             self.show_message(
                 "恢复失败",
-                "无法保存默认设置。",
+                self.engine.last_error
+                or "无法保存默认设置。",
                 True
             )
 
     def save_game(self):
-        if self.manager.persistence.save_now():
-            self.show_message(
-                "保存成功",
-                "游戏进度已保存。"
-            )
-
-        else:
-            self.show_message(
-                "保存失败",
-                "无法保存游戏进度。",
-                True
-            )
+        self.manager.save_now()
 
     def create_backup(self):
-        try:
-            path = self.manager.persistence.backup_now()
-
-            if not path:
-                raise RuntimeError("无法创建存档备份。")
-
-            self.show_message(
-                "备份成功",
-                f"存档备份已创建：\n{path}"
-            )
-
-        except Exception as error:
-            self.show_message(
-                "备份失败",
-                str(error),
-                True
-            )
+        self.manager.create_backup()
 
     def database_status(self):
-        try:
-            stats = self.manager.persistence.snapshot()
-
-            message = (
-                f"数据库位置：\n{stats.get('database', '未知')}\n\n"
-                f"最后保存：{stats.get('last_saved', '未知')}\n"
-                f"备份数量：{stats.get('backups', '未知')}\n"
-                f"离线恢复：{stats.get('offline_seconds', 0)} 秒\n"
-                f"最近错误：{stats.get('last_error') or '无'}"
-            )
-
-            self.show_message(
-                "存档状态",
-                message
-            )
-
-        except Exception as error:
-            self.show_message(
-                "读取失败",
-                str(error),
-                True
-            )
+        self.manager.show_database_status()
 
     def open_save_folder(self):
-        directory = self.manager.life.storage.directory
+        directory = (
+            self.manager.life.storage.directory
+        )
 
         success = QDesktopServices.openUrl(
-            QUrl.fromLocalFile(str(directory))
+            QUrl.fromLocalFile(
+                str(directory)
+            )
         )
 
         if not success:
@@ -609,7 +667,9 @@ class SettingsWindow(QWidget):
                 character
             )
 
-            lines.append(f"\n{name}：")
+            lines.append(
+                f"\n{name}："
+            )
 
             for animation, exists in animations.items():
                 total += 1
@@ -621,6 +681,7 @@ class SettingsWindow(QWidget):
 
                 if exists:
                     available += 1
+
                     status = "已加载动画"
 
                 else:

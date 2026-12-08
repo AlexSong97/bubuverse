@@ -23,12 +23,18 @@ class AnimationEngine:
         self.direction = 1
 
         self.started_at = time.monotonic()
-
         self.paused_at = None
+
+        self.last_frame = None
+        self.last_direction = None
 
         self.pet = label.parentWidget()
 
         self.timer = QTimer(self.pet)
+
+        self.timer.setInterval(
+            ANIMATION_INTERVAL
+        )
 
         self.timer.timeout.connect(
             self.update_frame
@@ -41,10 +47,53 @@ class AnimationEngine:
             else time.monotonic()
         )
 
-        return max(0, now - self.started_at)
+        return max(
+            0,
+            now - self.started_at
+        )
+
+    def reset_render_cache(self):
+        self.last_frame = None
+        self.last_direction = None
+
+    def start_timer(self):
+        if (
+            self.pet.isVisible()
+            and not self.timer.isActive()
+        ):
+            self.timer.start()
+
+    def configure_movie(self, movie):
+        movie.setCacheMode(
+            QMovie.CacheMode.CacheNone
+        )
+
+        if not movie.isValid():
+            return False
+
+        if not movie.jumpToFrame(0):
+            return False
+
+        original_size = (
+            movie.currentPixmap().size()
+        )
+
+        if original_size.isEmpty():
+            return False
+
+        target_size = original_size.scaled(
+            QSize(self.size, self.size),
+            Qt.AspectRatioMode.KeepAspectRatio
+        )
+
+        movie.setScaledSize(target_size)
+
+        return True
 
     def play(self, animation):
-        animation = normalize_animation(animation)
+        animation = normalize_animation(
+            animation
+        )
 
         if animation == self.current_animation:
             return self.movie is not None
@@ -57,6 +106,8 @@ class AnimationEngine:
 
         self.paused_at = None
 
+        self.reset_render_cache()
+
         path = assets.find(
             self.character,
             animation
@@ -65,14 +116,7 @@ class AnimationEngine:
         if path is not None:
             movie = QMovie(str(path))
 
-            movie.setCacheMode(
-                QMovie.CacheMode.CacheAll
-            )
-
-            if (
-                movie.isValid()
-                and movie.jumpToFrame(0)
-            ):
+            if self.configure_movie(movie):
                 self.movie = movie
 
                 movie.frameChanged.connect(
@@ -87,33 +131,50 @@ class AnimationEngine:
                     self.movie_failed
                 )
 
-                self.render_movie()
-
                 if self.pet.isVisible():
                     movie.start()
 
-                self.timer.start(
-                    ANIMATION_INTERVAL
-                )
+                    self.render_movie(
+                        force=True
+                    )
+
+                self.start_timer()
 
                 self.pet.update()
 
                 return True
 
+            movie.stop()
             movie.deleteLater()
 
         self.label.clear()
 
-        self.timer.start(
-            ANIMATION_INTERVAL
-        )
+        self.start_timer()
 
         self.pet.update()
 
         return False
 
-    def render_movie(self, frame=None):
+    def render_movie(
+        self,
+        frame=None,
+        force=False
+    ):
         if self.movie is None:
+            return
+
+        if not self.pet.isVisible():
+            return
+
+        frame_number = (
+            self.movie.currentFrameNumber()
+        )
+
+        if (
+            not force
+            and frame_number == self.last_frame
+            and self.direction == self.last_direction
+        ):
             return
 
         pixmap = self.movie.currentPixmap()
@@ -121,11 +182,15 @@ class AnimationEngine:
         if pixmap.isNull():
             return
 
-        pixmap = pixmap.scaled(
-            QSize(self.size, self.size),
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation
-        )
+        if (
+            pixmap.width() > self.size
+            or pixmap.height() > self.size
+        ):
+            pixmap = pixmap.scaled(
+                QSize(self.size, self.size),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            )
 
         if self.direction < 0:
             pixmap = pixmap.transformed(
@@ -134,20 +199,31 @@ class AnimationEngine:
 
         self.label.setPixmap(pixmap)
 
+        self.last_frame = frame_number
+
+        self.last_direction = self.direction
+
     def restart_movie(self):
         if (
             self.movie is not None
             and self.pet.isVisible()
             and self.paused_at is None
         ):
+            self.reset_render_cache()
+
             self.movie.start()
 
     def movie_failed(self, error):
         self.release_movie()
+
+        self.start_timer()
+
         self.pet.update()
 
     def set_direction(self, direction):
-        direction = -1 if direction < 0 else 1
+        direction = (
+            -1 if direction < 0 else 1
+        )
 
         if direction == self.direction:
             return
@@ -155,10 +231,14 @@ class AnimationEngine:
         self.direction = direction
 
         if self.movie is not None:
-            self.render_movie()
+            self.render_movie(
+                force=True
+            )
 
     def update_frame(self):
         if not self.pet.isVisible():
+            self.pause()
+
             return
 
         physics = getattr(
@@ -201,7 +281,9 @@ class AnimationEngine:
             else:
                 desired = physics.state
 
-            desired = normalize_animation(desired)
+            desired = normalize_animation(
+                desired
+            )
 
             if desired != self.current_animation:
                 self.play(desired)
@@ -225,29 +307,37 @@ class AnimationEngine:
         self.timer.stop()
 
         if self.movie is not None:
-            self.movie.setPaused(True)
+            if (
+                self.movie.state()
+                == QMovie.MovieState.Running
+            ):
+                self.movie.setPaused(True)
 
     def resume(self):
         if self.paused_at is not None:
             self.started_at += (
-                time.monotonic() - self.paused_at
+                time.monotonic()
+                - self.paused_at
             )
 
             self.paused_at = None
 
         if self.movie is not None:
-            if (
-                self.movie.state()
-                == QMovie.MovieState.NotRunning
-            ):
+            state = self.movie.state()
+
+            if state == QMovie.MovieState.NotRunning:
+                self.reset_render_cache()
+
                 self.movie.start()
 
-            else:
+            elif state == QMovie.MovieState.Paused:
                 self.movie.setPaused(False)
 
-        self.timer.start(
-            ANIMATION_INTERVAL
-        )
+            self.render_movie(
+                force=True
+            )
+
+        self.start_timer()
 
     def release_movie(self):
         if self.movie is not None:
@@ -256,7 +346,32 @@ class AnimationEngine:
             self.movie = None
 
             movie.stop()
+
+            connections = (
+                (
+                    movie.frameChanged,
+                    self.render_movie
+                ),
+                (
+                    movie.finished,
+                    self.restart_movie
+                ),
+                (
+                    movie.error,
+                    self.movie_failed
+                )
+            )
+
+            for signal, callback in connections:
+                try:
+                    signal.disconnect(callback)
+
+                except (RuntimeError, TypeError):
+                    pass
+
             movie.deleteLater()
+
+        self.reset_render_cache()
 
         self.label.clear()
 
@@ -270,9 +385,16 @@ class AnimationEngine:
         self.paused_at = None
 
     def resize(self, size):
+        if size == self.size:
+            return
+
         self.size = size
 
-        if self.movie is not None:
-            self.render_movie()
+        animation = self.current_animation
+
+        if animation is not None:
+            self.current_animation = None
+
+            self.play(animation)
 
         self.pet.update()
