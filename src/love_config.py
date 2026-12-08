@@ -13,8 +13,8 @@ CONFIG_FILE = PRIVATE_DIR / "love.json"
 
 
 DEFAULT_CONFIG = {
-    "sender": "Someone who loves you",
-    "recipient": "My favorite person",
+    "sender": "爱你的人",
+    "recipient": "最喜欢的人",
     "relationship_start": "",
     "special_dates": [],
     "letters": [
@@ -24,7 +24,6 @@ DEFAULT_CONFIG = {
         "记得好好吃饭，好好睡觉。"
     ],
     "photos": [],
-    "voices": [],
     "secret_code": "",
     "secret_message": "你发现了一个隐藏的小惊喜！",
     "morning_messages": [
@@ -79,8 +78,7 @@ class LoveConfig:
 
             for key in (
                 "special_dates",
-                "photos",
-                "voices"
+                "photos"
             ):
                 self.data[key] = [
                     item
@@ -112,7 +110,7 @@ class LoveConfig:
         )
 
     def media_path(self, folder, filename):
-        if folder not in ("photos", "voices"):
+        if folder != "photos":
             return None
 
         if not isinstance(filename, str):

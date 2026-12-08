@@ -6,17 +6,7 @@ import time
 from copy import deepcopy
 from datetime import date, datetime
 
-from PySide6.QtCore import (
-    QObject,
-    QTimer,
-    Signal,
-    QUrl
-)
-
-from PySide6.QtMultimedia import (
-    QMediaPlayer,
-    QAudioOutput
-)
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from src.love_config import LoveConfig
 
@@ -33,28 +23,13 @@ class LoveEngine(QObject):
         super().__init__()
 
         self.life = life
-
         self.config = LoveConfig()
-
         self.last_surprise = time.monotonic()
 
         self.initialize_data()
 
-        self.audio = QAudioOutput(self)
-        self.audio.setVolume(0.5)
-
-        self.player = QMediaPlayer(self)
-
-        self.player.setAudioOutput(
-            self.audio
-        )
-
         self.timer = QTimer(self)
-
-        self.timer.timeout.connect(
-            self.update
-        )
-
+        self.timer.timeout.connect(self.update)
         self.timer.start(5000)
 
     def initialize_data(self):
@@ -246,9 +221,7 @@ class LoveEngine(QObject):
 
         message = random.choice(letters)
 
-        previous = deepcopy(
-            self.life.data
-        )
+        previous = deepcopy(self.life.data)
 
         self.data["inbox"].append({
             "id": self.letter_id(message),
@@ -317,58 +290,6 @@ class LoveEngine(QObject):
 
         return result
 
-    def voices(self):
-        result = []
-
-        for item in self.config.get("voices"):
-            path = self.config.media_path(
-                "voices",
-                item.get("file")
-            )
-
-            if path is None:
-                continue
-
-            if path.suffix.lower() not in (
-                ".mp3",
-                ".wav",
-                ".m4a",
-                ".ogg"
-            ):
-                continue
-
-            result.append({
-                "path": path,
-                "title": str(
-                    item.get("title", "专属语音")
-                )
-            })
-
-        return result
-
-    def play_voice(self, index):
-        voices = self.voices()
-
-        if not 0 <= index < len(voices):
-            return False, "没有找到语音文件。"
-
-        voice = voices[index]
-
-        self.player.stop()
-
-        self.player.setSource(
-            QUrl.fromLocalFile(
-                str(voice["path"])
-            )
-        )
-
-        self.player.play()
-
-        return True, f"正在尝试播放：{voice['title']}"
-
-    def stop_voice(self):
-        self.player.stop()
-
     def unlock_secret(self, code):
         expected = self.config.get("secret_code")
 
@@ -381,9 +302,7 @@ class LoveEngine(QObject):
         if self.data["secret_unlocked"]:
             return True, self.config.get("secret_message")
 
-        previous = deepcopy(
-            self.life.data
-        )
+        previous = deepcopy(self.life.data)
 
         self.data["secret_unlocked"] = True
 
@@ -408,9 +327,7 @@ class LoveEngine(QObject):
         if not self.available_pets():
             return
 
-        previous = deepcopy(
-            self.life.data
-        )
+        previous = deepcopy(self.life.data)
 
         self.data["events"][event_id] = today
 
@@ -483,12 +400,8 @@ class LoveEngine(QObject):
 
     def update(self):
         self.check_greetings()
-
         self.check_anniversaries()
-
         self.check_surprise()
 
     def stop(self):
         self.timer.stop()
-
-        self.player.stop()

@@ -14,9 +14,7 @@ from src.storage import (
     get_data_directory
 )
 
-from src.growth_manager import (
-    GrowthPetManager
-)
+from src.settings_manager import SettingsPetManager
 
 
 def main():
@@ -38,13 +36,9 @@ def main():
 
     args = parser.parse_args()
 
-    app = QApplication(
-        [sys.argv[0]]
-    )
+    app = QApplication([sys.argv[0]])
 
-    app.setApplicationName(
-        "Bubuverse"
-    )
+    app.setApplicationName("Bubuverse")
 
     directory = get_data_directory()
 
@@ -57,9 +51,8 @@ def main():
     if not lock.tryLock(100):
         QMessageBox.warning(
             None,
-            "Bubuverse",
-            "Bubuverse is already running "
-            "or the save folder is locked."
+            "一二布布",
+            "游戏已经运行，或者存档文件夹已被锁定。"
         )
 
         return 1
@@ -76,17 +69,13 @@ def main():
         if args.restore:
             storage = Storage()
 
-            storage.restore_backup(
-                args.restore
-            )
+            storage.restore_backup(args.restore)
 
-            print(
-                "Database restored successfully."
-            )
+            print("Database restored successfully.")
 
             return 0
 
-        manager = GrowthPetManager()
+        manager = SettingsPetManager()
 
         manager.start()
 
@@ -99,7 +88,7 @@ def main():
 
         QMessageBox.critical(
             None,
-            "Bubuverse Error",
+            "一二布布 · 运行错误",
             str(error)
         )
 

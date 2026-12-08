@@ -1,5 +1,4 @@
 from PySide6.QtCore import Qt
-
 from PySide6.QtGui import QPixmap
 
 from PySide6.QtWidgets import (
@@ -11,8 +10,7 @@ from PySide6.QtWidgets import (
     QTabWidget,
     QListWidget,
     QTextBrowser,
-    QLineEdit,
-    QGroupBox
+    QLineEdit
 )
 
 
@@ -21,18 +19,12 @@ class LoveWindow(QWidget):
         super().__init__()
 
         self.engine = engine
-
         self.photo_index = 0
         self.photo_pixmap = None
-
         self.letter_records = []
 
-        self.setWindowTitle(
-            "Bubuverse - Our Little Universe"
-        )
-
+        self.setWindowTitle("一二布布 · 我们的小宇宙")
         self.resize(620, 720)
-
         self.setMinimumSize(480, 550)
 
         self.setStyleSheet("""
@@ -57,20 +49,6 @@ class LoveWindow(QWidget):
             QPushButton:disabled {
                 background-color: #E9E3DF;
                 color: #AAA19A;
-            }
-
-            QGroupBox {
-                background-color: white;
-                border: 1px solid #EBD9CC;
-                border-radius: 12px;
-                margin-top: 15px;
-                padding: 12px;
-            }
-
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                left: 12px;
-                padding: 0 6px;
             }
 
             QListWidget, QTextBrowser, QLineEdit {
@@ -105,23 +83,13 @@ class LoveWindow(QWidget):
         """)
 
         self.build_ui()
-
-        self.engine.changed.connect(
-            self.refresh
-        )
-
-        self.engine.player.errorOccurred.connect(
-            self.audio_error
-        )
-
+        self.engine.changed.connect(self.refresh)
         self.refresh()
 
     def build_ui(self):
         layout = QVBoxLayout(self)
 
-        title = QLabel(
-            "♡ Our Little Universe ♡"
-        )
+        title = QLabel("♡ 我们的小宇宙 ♡")
 
         title.setAlignment(
             Qt.AlignmentFlag.AlignCenter
@@ -139,6 +107,10 @@ class LoveWindow(QWidget):
 
         self.subtitle.setAlignment(
             Qt.AlignmentFlag.AlignCenter
+        )
+
+        self.subtitle.setTextFormat(
+            Qt.TextFormat.PlainText
         )
 
         layout.addWidget(self.subtitle)
@@ -176,11 +148,6 @@ class LoveWindow(QWidget):
         )
 
         self.tabs.addTab(
-            self.create_voices_tab(),
-            "语音"
-        )
-
-        self.tabs.addTab(
             self.create_secret_tab(),
             "秘密"
         )
@@ -192,6 +159,10 @@ class LoveWindow(QWidget):
         )
 
         self.message.setWordWrap(True)
+
+        self.message.setTextFormat(
+            Qt.TextFormat.PlainText
+        )
 
         self.message.setAlignment(
             Qt.AlignmentFlag.AlignCenter
@@ -207,14 +178,11 @@ class LoveWindow(QWidget):
 
     def create_dates_tab(self):
         page = QWidget()
-
         layout = QVBoxLayout(page)
 
-        title = QLabel(
-            "每一个重要的日子"
+        layout.addWidget(
+            QLabel("每一个重要的日子")
         )
-
-        layout.addWidget(title)
 
         self.date_list = QListWidget()
 
@@ -224,7 +192,6 @@ class LoveWindow(QWidget):
 
     def create_letters_tab(self):
         page = QWidget()
-
         layout = QVBoxLayout(page)
 
         self.letter_count = QLabel()
@@ -245,10 +212,7 @@ class LoveWindow(QWidget):
             False
         )
 
-        layout.addWidget(
-            self.letter_content,
-            2
-        )
+        layout.addWidget(self.letter_content, 2)
 
         self.receive_button = QPushButton(
             "拆开一封新情书 💌"
@@ -264,7 +228,6 @@ class LoveWindow(QWidget):
 
     def create_photos_tab(self):
         page = QWidget()
-
         layout = QVBoxLayout(page)
 
         self.photo_title = QLabel()
@@ -279,14 +242,9 @@ class LoveWindow(QWidget):
 
         layout.addWidget(self.photo_title)
 
-        self.photo_label = QLabel(
-            "暂时没有照片"
-        )
+        self.photo_label = QLabel("暂时没有照片")
 
-        self.photo_label.setMinimumSize(
-            280,
-            220
-        )
+        self.photo_label.setMinimumSize(280, 220)
 
         self.photo_label.setAlignment(
             Qt.AlignmentFlag.AlignCenter
@@ -297,10 +255,7 @@ class LoveWindow(QWidget):
             border-radius: 12px;
         """)
 
-        layout.addWidget(
-            self.photo_label,
-            1
-        )
+        layout.addWidget(self.photo_label, 1)
 
         self.photo_description = QLabel()
 
@@ -314,19 +269,12 @@ class LoveWindow(QWidget):
             Qt.AlignmentFlag.AlignCenter
         )
 
-        layout.addWidget(
-            self.photo_description
-        )
+        layout.addWidget(self.photo_description)
 
         navigation = QHBoxLayout()
 
-        self.previous_button = QPushButton(
-            "上一张"
-        )
-
-        self.next_button = QPushButton(
-            "下一张"
-        )
+        self.previous_button = QPushButton("上一张")
+        self.next_button = QPushButton("下一张")
 
         self.previous_button.clicked.connect(
             lambda: self.change_photo(-1)
@@ -342,63 +290,16 @@ class LoveWindow(QWidget):
             Qt.AlignmentFlag.AlignCenter
         )
 
-        navigation.addWidget(
-            self.previous_button
-        )
-
-        navigation.addWidget(
-            self.photo_counter
-        )
-
-        navigation.addWidget(
-            self.next_button
-        )
+        navigation.addWidget(self.previous_button)
+        navigation.addWidget(self.photo_counter)
+        navigation.addWidget(self.next_button)
 
         layout.addLayout(navigation)
 
         return page
 
-    def create_voices_tab(self):
-        page = QWidget()
-
-        layout = QVBoxLayout(page)
-
-        title = QLabel(
-            "想念的时候，听听我的声音。"
-        )
-
-        title.setWordWrap(True)
-
-        layout.addWidget(title)
-
-        self.voice_list = QListWidget()
-
-        layout.addWidget(self.voice_list)
-
-        play = QPushButton(
-            "播放语音"
-        )
-
-        play.clicked.connect(
-            self.play_voice
-        )
-
-        stop = QPushButton(
-            "停止播放"
-        )
-
-        stop.clicked.connect(
-            self.engine.stop_voice
-        )
-
-        layout.addWidget(play)
-        layout.addWidget(stop)
-
-        return page
-
     def create_secret_tab(self):
         page = QWidget()
-
         layout = QVBoxLayout(page)
 
         title = QLabel("🎁")
@@ -407,9 +308,7 @@ class LoveWindow(QWidget):
             Qt.AlignmentFlag.AlignCenter
         )
 
-        title.setStyleSheet(
-            "font-size: 80px;"
-        )
+        title.setStyleSheet("font-size: 80px;")
 
         layout.addWidget(title)
 
@@ -441,13 +340,9 @@ class LoveWindow(QWidget):
 
         layout.addWidget(self.secret_input)
 
-        button = QPushButton(
-            "打开秘密礼物"
-        )
+        button = QPushButton("打开秘密礼物")
 
-        button.clicked.connect(
-            self.unlock_secret
-        )
+        button.clicked.connect(self.unlock_secret)
 
         layout.addWidget(button)
 
@@ -463,26 +358,14 @@ class LoveWindow(QWidget):
             Qt.AlignmentFlag.AlignCenter
         )
 
-        layout.addWidget(
-            self.secret_result
-        )
-
+        layout.addWidget(self.secret_result)
         layout.addStretch()
 
         return page
 
     def refresh(self):
-        sender = self.engine.config.get(
-            "sender"
-        )
-
-        recipient = self.engine.config.get(
-            "recipient"
-        )
-
-        self.subtitle.setTextFormat(
-            Qt.TextFormat.PlainText
-        )
+        sender = self.engine.config.get("sender")
+        recipient = self.engine.config.get("recipient")
 
         self.subtitle.setText(
             f"{sender} ♡ {recipient}"
@@ -491,9 +374,7 @@ class LoveWindow(QWidget):
         days = self.engine.relationship_days()
 
         if days is None:
-            self.days_label.setText(
-                "我们的故事"
-            )
+            self.days_label.setText("我们的故事")
 
         else:
             self.days_label.setText(
@@ -501,18 +382,10 @@ class LoveWindow(QWidget):
             )
 
         self.refresh_dates()
-
         self.refresh_letters()
-
         self.refresh_photo()
 
-        self.refresh_voices()
-
         if self.engine.config.error:
-            self.message.setTextFormat(
-                Qt.TextFormat.PlainText
-            )
-
             self.message.setText(
                 "私人配置加载失败，正在使用默认内容。"
             )
@@ -522,9 +395,7 @@ class LoveWindow(QWidget):
 
         for item in self.engine.special_dates():
             name = item["name"]
-
             target = item["date"]
-
             days = item["days"]
 
             if days == 0:
@@ -602,19 +473,13 @@ class LoveWindow(QWidget):
 
             self.letter_list.setCurrentRow(0)
 
-            self.letter_content.setPlainText(
-                message
-            )
+            self.letter_content.setPlainText(message)
 
             self.message.setText(
                 "收到了一封新的情书！"
             )
 
         else:
-            self.message.setTextFormat(
-                Qt.TextFormat.PlainText
-            )
-
             self.message.setText(message)
 
     def refresh_photo(self):
@@ -638,9 +503,7 @@ class LoveWindow(QWidget):
             )
 
             self.photo_title.clear()
-
             self.photo_description.clear()
-
             self.photo_counter.setText("0 / 0")
 
             return
@@ -649,9 +512,7 @@ class LoveWindow(QWidget):
 
         photo = photos[self.photo_index]
 
-        self.photo_title.setText(
-            photo["title"]
-        )
+        self.photo_title.setText(photo["title"])
 
         self.photo_description.setText(
             photo["description"]
@@ -673,10 +534,7 @@ class LoveWindow(QWidget):
 
         if self.photo_pixmap.isNull():
             self.photo_label.clear()
-
-            self.photo_label.setText(
-                "照片无法加载"
-            )
+            self.photo_label.setText("照片无法加载")
 
             return
 
@@ -700,47 +558,6 @@ class LoveWindow(QWidget):
 
         self.refresh_photo()
 
-    def refresh_voices(self):
-        old_row = self.voice_list.currentRow()
-
-        self.voice_list.clear()
-
-        for item in self.engine.voices():
-            self.voice_list.addItem(
-                "🎙️ " + item["title"]
-            )
-
-        if self.voice_list.count() > 0:
-            self.voice_list.setCurrentRow(
-                max(
-                    0,
-                    min(
-                        old_row,
-                        self.voice_list.count() - 1
-                    )
-                )
-            )
-
-    def play_voice(self):
-        success, message = self.engine.play_voice(
-            self.voice_list.currentRow()
-        )
-
-        self.message.setTextFormat(
-            Qt.TextFormat.PlainText
-        )
-
-        self.message.setText(message)
-
-    def audio_error(self, error, message):
-        self.message.setTextFormat(
-            Qt.TextFormat.PlainText
-        )
-
-        self.message.setText(
-            f"语音播放失败：{message}"
-        )
-
     def unlock_secret(self):
         code = self.secret_input.text()
 
@@ -758,8 +575,3 @@ class LoveWindow(QWidget):
 
         if hasattr(self, "photo_label"):
             self.scale_photo()
-
-    def closeEvent(self, event):
-        self.engine.stop_voice()
-
-        super().closeEvent(event)
