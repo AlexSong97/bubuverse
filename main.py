@@ -14,7 +14,7 @@ from src.storage import (
     get_data_directory
 )
 
-from src.settings_manager import SettingsPetManager
+from src.couple_manager import CouplePetManager
 
 
 def main():
@@ -75,7 +75,7 @@ def main():
 
             return 0
 
-        manager = SettingsPetManager()
+        manager = CouplePetManager()
 
         manager.start()
 

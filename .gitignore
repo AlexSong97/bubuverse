@@ -18,3 +18,7 @@ assets/icons/*
 !assets/animations/.gitkeep
 !assets/sounds/.gitkeep
 !assets/icons/.gitkeep
+# Couple animation assets
+!assets/animations/couple/
+assets/animations/couple/*
+!assets/animations/couple/*.gif
