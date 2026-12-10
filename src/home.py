@@ -6,7 +6,13 @@ from copy import deepcopy
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
-from src.furniture import FURNITURE, FurnitureWidget
+from src.furniture import FurnitureWidget
+
+from src.furniture_config import (
+    FURNITURE,
+    ORIGINAL_FURNITURE_IDS,
+    get_furniture_by_category
+)
 
 
 SEED_PRICE = 10
@@ -41,12 +47,27 @@ COLLECTIONS = {
     "dream_home": {
         "name": "梦想中的家",
         "emoji": "🛋️",
-        "description": "拥有全部六件家具"
+        "description": "拥有全部六件基础家具"
     },
     "soulmates": {
         "name": "永远在一起",
         "emoji": "💌",
         "description": "情侣亲密度达到90"
+    },
+    "bubu_home": {
+        "name": "臭臭熊的快乐老家",
+        "emoji": "🧦",
+        "description": "拥有全部八件布布家具"
+    },
+    "dudu_home": {
+        "name": "小仙女的梦幻城堡",
+        "emoji": "👑",
+        "description": "拥有全部八件一二家具"
+    },
+    "couple_home": {
+        "name": "永远幸福的小家",
+        "emoji": "💕",
+        "description": "拥有全部六件特色情侣家具"
     }
 }
 
@@ -65,7 +86,11 @@ class HomeEngine(QObject):
         self.initialize_data()
 
         self.timer = QTimer(self)
-        self.timer.timeout.connect(self.update)
+
+        self.timer.timeout.connect(
+            self.update
+        )
+
         self.timer.start(1000)
 
         self.restore_furniture()
@@ -138,8 +163,10 @@ class HomeEngine(QObject):
         ]
 
         self.life.data["home"] = {
+            **home,
             "furniture": cleaned,
             "garden": {
+                **garden,
                 "planted_at": planted_at,
                 "last_watered": last_watered,
                 "bonus": min(GROW_TIME, bonus),
@@ -166,13 +193,109 @@ class HomeEngine(QObject):
             return False
 
         self.changed.emit()
+
         return True
+
+    def owns_furniture(self, furniture_id):
+        return furniture_id in self.data["furniture"]
+
+    def is_placed(self, furniture_id):
+        item = self.data["furniture"].get(
+            furniture_id
+        )
+
+        return (
+            item is not None
+            and item["placed"]
+        )
+
+    def owned_count(self, category=None):
+        owned = self.data["furniture"]
+
+        if category is None:
+            return len(owned)
+
+        return sum(
+            1
+            for furniture_id in owned
+            if FURNITURE[furniture_id]["category"]
+            == category
+        )
+
+    def placed_count(self):
+        return sum(
+            1
+            for item in self.data["furniture"].values()
+            if item["placed"]
+        )
+
+    def owns_category(self, category):
+        items = get_furniture_by_category(
+            category
+        )
+
+        if not items:
+            return False
+
+        return all(
+            self.owns_furniture(furniture_id)
+            for furniture_id in items
+        )
+
+    def default_position(self, furniture_id):
+        item = FURNITURE[furniture_id]
+
+        screen = QApplication.primaryScreen()
+
+        if screen is None:
+            return 100, 100
+
+        area = screen.availableGeometry()
+
+        count = len(
+            self.data["furniture"]
+        )
+
+        available_width = max(
+            1,
+            area.width() - item["width"] - 40
+        )
+
+        offset = (
+            count * 65
+        ) % available_width
+
+        x = area.left() + 20 + offset
+
+        y = (
+            area.bottom()
+            - item["height"]
+            - 20
+        )
+
+        x = max(
+            area.left(),
+            min(
+                x,
+                area.right() - item["width"] + 1
+            )
+        )
+
+        y = max(
+            area.top(),
+            min(
+                y,
+                area.bottom() - item["height"] + 1
+            )
+        )
+
+        return x, y
 
     def buy_furniture(self, furniture_id):
         if furniture_id not in FURNITURE:
             return False, "没有这种家具。"
 
-        if furniture_id in self.data["furniture"]:
+        if self.owns_furniture(furniture_id):
             return False, "已经拥有这件家具啦！"
 
         item = FURNITURE[furniture_id]
@@ -182,20 +305,11 @@ class HomeEngine(QObject):
 
         previous = deepcopy(self.life.data)
 
-        self.life.data["coins"] -= item["price"]
-
-        screen = QApplication.primaryScreen()
-        area = screen.availableGeometry()
-
-        count = len(self.data["furniture"])
-
-        x = area.left() + 30 + count * 45
-
-        y = (
-            area.bottom()
-            - item["height"]
-            - 20
+        x, y = self.default_position(
+            furniture_id
         )
+
+        self.life.data["coins"] -= item["price"]
 
         self.data["furniture"][furniture_id] = {
             "placed": False,
@@ -214,7 +328,9 @@ class HomeEngine(QObject):
         if furniture_id in self.widgets:
             return self.widgets[furniture_id]
 
-        widget = FurnitureWidget(furniture_id)
+        widget = FurnitureWidget(
+            furniture_id
+        )
 
         widget.position_changed.connect(
             self.save_position
@@ -229,8 +345,13 @@ class HomeEngine(QObject):
         return widget
 
     def place_furniture(self, furniture_id):
-        if furniture_id not in self.data["furniture"]:
+        if not self.owns_furniture(furniture_id):
             return False, "请先购买这件家具。"
+
+        if self.is_placed(furniture_id):
+            self.show_furniture(furniture_id)
+
+            return True, "这件家具已经摆放啦！"
 
         previous = deepcopy(self.life.data)
 
@@ -241,15 +362,23 @@ class HomeEngine(QObject):
 
         self.show_furniture(furniture_id)
 
+        if self.environment.fullscreen_hidden:
+            return True, "家具将在退出全屏后显示。"
+
         return True, "家具已经摆放到桌面啦！"
 
     def show_furniture(self, furniture_id):
         if self.environment.fullscreen_hidden:
             return
 
+        if not self.is_placed(furniture_id):
+            return
+
         item = self.data["furniture"][furniture_id]
 
-        widget = self.create_widget(furniture_id)
+        widget = self.create_widget(
+            furniture_id
+        )
 
         widget.move(
             item["x"],
@@ -257,6 +386,7 @@ class HomeEngine(QObject):
         )
 
         widget.clamp_position()
+
         widget.show()
 
         for pet in self.life.pets:
@@ -264,8 +394,11 @@ class HomeEngine(QObject):
                 pet.raise_()
 
     def hide_furniture(self, furniture_id):
-        if furniture_id not in self.data["furniture"]:
+        if not self.owns_furniture(furniture_id):
             return False, "尚未拥有这件家具。"
+
+        if not self.is_placed(furniture_id):
+            return True, "这件家具已经收起来啦！"
 
         previous = deepcopy(self.life.data)
 
@@ -274,20 +407,31 @@ class HomeEngine(QObject):
         if not self.commit(previous):
             return False, "无法保存家具状态。"
 
-        widget = self.widgets.get(furniture_id)
+        widget = self.widgets.pop(
+            furniture_id,
+            None
+        )
 
         if widget is not None:
             widget.hide()
+            widget.close()
+            widget.deleteLater()
 
         return True, "家具已经收起来啦！"
 
     def save_position(self, furniture_id, x, y):
-        if furniture_id not in self.data["furniture"]:
+        if not self.owns_furniture(furniture_id):
+            return
+
+        if not self.is_placed(furniture_id):
+            return
+
+        item = self.data["furniture"][furniture_id]
+
+        if item["x"] == x and item["y"] == y:
             return
 
         previous = deepcopy(self.life.data)
-
-        item = self.data["furniture"][furniture_id]
 
         item["x"] = x
         item["y"] = y
@@ -295,15 +439,32 @@ class HomeEngine(QObject):
         if not self.commit(previous):
             old = self.data["furniture"][furniture_id]
 
-            self.widgets[furniture_id].move(
-                old["x"],
-                old["y"]
+            widget = self.widgets.get(
+                furniture_id
             )
+
+            if widget is not None:
+                widget.move(
+                    old["x"],
+                    old["y"]
+                )
 
     def restore_furniture(self):
         for furniture_id, item in self.data["furniture"].items():
             if item["placed"]:
-                self.show_furniture(furniture_id)
+                self.show_furniture(
+                    furniture_id
+                )
+
+    def visible_furniture(self):
+        return {
+            furniture_id: widget
+            for furniture_id, widget in self.widgets.items()
+            if (
+                self.is_placed(furniture_id)
+                and widget.isVisible()
+            )
+        }
 
     def plant_seed(self):
         garden = self.data["garden"]
@@ -350,7 +511,10 @@ class HomeEngine(QObject):
         if last <= 0:
             return 0
 
-        elapsed = max(0, time.time() - last)
+        elapsed = max(
+            0,
+            time.time() - last
+        )
 
         return max(
             0,
@@ -429,17 +593,32 @@ class HomeEngine(QObject):
 
         conditions = {
             "first_home": furniture_count >= 1,
+
             "sweet_couple": affection >= 30,
+
             "loving_owner": care_count >= 20,
+
             "gardener": harvests >= 1,
-            "dream_home": furniture_count >= len(FURNITURE),
-            "soulmates": affection >= 90
+
+            "dream_home": all(
+                self.owns_furniture(furniture_id)
+                for furniture_id in ORIGINAL_FURNITURE_IDS
+            ),
+
+            "soulmates": affection >= 90,
+
+            "bubu_home": self.owns_category("bubu"),
+
+            "dudu_home": self.owns_category("dudu"),
+
+            "couple_home": self.owns_category("couple")
         }
 
         unlocked = self.data["collections"]
 
         new_items = [
-            item for item, condition in conditions.items()
+            item
+            for item, condition in conditions.items()
             if condition and item not in unlocked
         ]
 
@@ -467,16 +646,42 @@ class HomeEngine(QObject):
 
                 break
 
+    def available_beds(self):
+        beds = []
+
+        for furniture_id in (
+            "heart_bed",
+            "bed"
+        ):
+            if not self.is_placed(furniture_id):
+                continue
+
+            widget = self.widgets.get(
+                furniture_id
+            )
+
+            if (
+                widget is not None
+                and widget.isVisible()
+            ):
+                beds.append(widget)
+
+        return beds
+
     def sleep_in_bed(self):
-        item = self.data["furniture"].get("bed")
+        if self.environment.fullscreen_hidden:
+            return False, "退出全屏后再一起睡觉吧！"
 
-        if item is None or not item["placed"]:
-            return False, "请先购买并摆放情侣小床。"
+        beds = self.available_beds()
 
-        bed = self.widgets.get("bed")
+        if not beds:
+            return False, (
+                "请先购买并摆放情侣小床"
+                "或爱心双人床。"
+            )
 
-        if bed is None or not bed.isVisible():
-            return False, "小床现在不可用。"
+        if len(self.life.pets) != 2:
+            return False, "需要一二布布一起睡觉哦！"
 
         if not all(
             self.life.can_care(pet)
@@ -490,14 +695,17 @@ class HomeEngine(QObject):
             for pet in self.life.pets
         )
 
-        if total_width > bed.width():
+        bed = next(
+            (
+                widget
+                for widget in beds
+                if widget.width() >= total_width
+            ),
+            None
+        )
+
+        if bed is None:
             return False, "宠物太大啦，请先缩小宠物尺寸。"
-
-        self.life.interaction.finish_interaction()
-
-        x = bed.x() + (
-            bed.width() - total_width
-        ) // 2
 
         screen = QApplication.screenAt(
             bed.frameGeometry().center()
@@ -506,7 +714,27 @@ class HomeEngine(QObject):
         if screen is None:
             screen = QApplication.primaryScreen()
 
+        if screen is None:
+            return False, "无法获取桌面位置。"
+
         area = screen.availableGeometry()
+
+        if total_width > area.width():
+            return False, "桌面空间不足。"
+
+        self.life.interaction.finish_interaction()
+
+        x = bed.x() + (
+            bed.width() - total_width
+        ) // 2
+
+        x = max(
+            area.left(),
+            min(
+                x,
+                area.right() - total_width + 1
+            )
+        )
 
         for pet in self.life.pets:
             y = max(
@@ -514,11 +742,30 @@ class HomeEngine(QObject):
                 bed.y() + bed.height() - pet.height()
             )
 
+            y = max(
+                area.top(),
+                min(
+                    y,
+                    area.bottom() - pet.height() + 1
+                )
+            )
+
             pet.move(x, y)
+
             pet.physics.sync_position()
 
             pet.behavior.sleep()
+
             pet.raise_()
+
+            if pet.character == "bubu":
+                pet.say(
+                    "老婆晚安，俺要抱着老婆睡觉！"
+                )
+            else:
+                pet.say(
+                    "晚安布布，不许偷偷抢被子哦！"
+                )
 
             x += pet.width()
 
@@ -528,14 +775,39 @@ class HomeEngine(QObject):
         hidden = self.environment.fullscreen_hidden
 
         for furniture_id, item in self.data["furniture"].items():
-            widget = self.widgets.get(furniture_id)
+            widget = self.widgets.get(
+                furniture_id
+            )
 
-            if hidden or not item["placed"]:
+            if not item["placed"]:
                 if widget is not None:
+                    self.widgets.pop(
+                        furniture_id,
+                        None
+                    )
+
+                    widget.hide()
+                    widget.close()
+                    widget.deleteLater()
+
+                continue
+
+            if hidden:
+                if (
+                    widget is not None
+                    and widget.isVisible()
+                ):
                     widget.hide()
 
-            elif widget is None or not widget.isVisible():
-                self.show_furniture(furniture_id)
+                continue
+
+            if (
+                widget is None
+                or not widget.isVisible()
+            ):
+                self.show_furniture(
+                    furniture_id
+                )
 
         self.check_collections()
 
@@ -547,7 +819,8 @@ class HomeEngine(QObject):
     def stop(self):
         self.timer.stop()
 
-        for widget in self.widgets.values():
+        for widget in list(self.widgets.values()):
             widget.close()
+            widget.deleteLater()
 
         self.widgets.clear()

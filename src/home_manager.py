@@ -1,8 +1,10 @@
-from PySide6.QtWidgets import QSystemTrayIcon
-
 from src.manager import PetManager
 from src.home import HomeEngine
 from src.home_window import HomeWindow
+
+from src.furniture_interaction import (
+    FurnitureInteractionEngine
+)
 
 
 class HomePetManager(PetManager):
@@ -12,12 +14,20 @@ class HomePetManager(PetManager):
         self.home = None
         self.home_window = None
 
+        self.furniture_interaction = None
+
     def start(self):
         super().start()
 
         self.home = HomeEngine(
             self.life,
             self.environment
+        )
+
+        self.furniture_interaction = (
+            FurnitureInteractionEngine(
+                self.home
+            )
         )
 
         for pet in self.pets:
@@ -56,15 +66,20 @@ class HomePetManager(PetManager):
                 self.home
             )
 
+        self.home_window.showNormal()
+
         self.home_window.refresh()
 
-        self.home_window.showNormal()
         self.home_window.raise_()
+
         self.home_window.activateWindow()
 
     def shutdown(self):
         if self.shutting_down:
             return
+
+        if self.furniture_interaction is not None:
+            self.furniture_interaction.stop()
 
         if self.home_window is not None:
             self.home_window.close()
