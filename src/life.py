@@ -8,10 +8,11 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from src.food import (
     FOODS,
-    FAVORITE_FOODS,
     STARTING_COINS,
     DAILY_REWARD,
-    STARTING_INVENTORY
+    STARTING_INVENTORY,
+    is_favorite_food,
+    get_food_dialogue
 )
 
 from src.storage import Storage
@@ -97,7 +98,11 @@ class LifeEngine(QObject):
 
             for character in ("bubu", "dudu"):
                 default = self.default_data[field][character]
-                value = values.get(character, default)
+
+                value = values.get(
+                    character,
+                    default
+                )
 
                 if type(value) not in (int, float):
                     value = default
@@ -133,6 +138,7 @@ class LifeEngine(QObject):
             return False
 
         self.changed.emit()
+
         return True
 
     def checkin(self):
@@ -159,6 +165,7 @@ class LifeEngine(QObject):
             return False, "购买数量无效。"
 
         food = FOODS[food_id]
+
         cost = food["price"] * quantity
 
         if self.data["coins"] < cost:
@@ -206,6 +213,8 @@ class LifeEngine(QObject):
 
         self.apply_food(pet, food_id)
 
+        self.changed.emit()
+
         return True, "投喂成功！"
 
     def feed_both(self, food_id):
@@ -236,21 +245,21 @@ class LifeEngine(QObject):
         for pet in self.pets:
             self.apply_food(pet, food_id)
 
+        self.changed.emit()
+
         return True, "一二布布一起吃饭啦！"
 
     def apply_food(self, pet, food_id):
         food = FOODS[food_id]
+
         stats = pet.behavior.stats
 
-        bonus = 0
-
-        favorite = (
-            FAVORITE_FOODS.get(pet.character)
-            == food_id
+        favorite = is_favorite_food(
+            pet.character,
+            food_id
         )
 
-        if favorite:
-            bonus = 10
+        bonus = 10 if favorite else 0
 
         stats.hunger = stats.clamp(
             stats.hunger + food["hunger"]
@@ -270,15 +279,12 @@ class LifeEngine(QObject):
 
         pet.behavior.start_action("eat", 3)
 
-        if favorite:
-            pet.say(
-                f"哇！是我最喜欢的{food['name']}！"
-            )
+        message = get_food_dialogue(
+            pet.character,
+            food_id
+        )
 
-        else:
-            pet.say(
-                f"{food['name']}真好吃！"
-            )
+        pet.say(message)
 
     def bathe(self, character):
         pet = self.get_pet(character)
@@ -311,14 +317,24 @@ class LifeEngine(QObject):
 
         pet.behavior.start_action("bath", 4)
 
-        pet.say(
-            random.choice([
-                "洗白白啦！",
-                "香喷喷的小熊！",
-                "好多好多泡泡！",
-                "现在可以抱抱啦！"
-            ])
-        )
+        if character == "bubu":
+            messages = [
+                "臭臭熊终于洗白白啦！",
+                "俺现在可以亲一二了吗？",
+                "今天暂时不是臭臭熊啦！",
+                "洗完澡还想吃螺蛳粉！"
+            ]
+        else:
+            messages = [
+                "香喷喷的小仙女回来啦！",
+                "洗完澡要涂香香！",
+                "今天也是精致的一二！",
+                "布布不许把我弄臭哦！"
+            ]
+
+        pet.say(random.choice(messages))
+
+        self.changed.emit()
 
         return True, "洗澡完成！"
 
@@ -379,12 +395,20 @@ class LifeEngine(QObject):
                     and not pet.physics.dragging
                     and pet.physics.state != "fall"
                 ):
-                    pet.say("呜呜，想洗个泡泡澡！")
+                    if character == "bubu":
+                        pet.say(
+                            "俺好像又变成臭臭熊啦！"
+                        )
+                    else:
+                        pet.say(
+                            "小仙女需要洗个香香澡！"
+                        )
 
                     self.last_clean_warning[character] = now
 
         if now - self.last_save >= 30:
             self.save()
+
             self.last_save = now
 
         self.changed.emit()
@@ -394,4 +418,5 @@ class LifeEngine(QObject):
 
     def stop(self):
         self.timer.stop()
+
         return self.save()
